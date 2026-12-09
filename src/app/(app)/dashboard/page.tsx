@@ -12,21 +12,47 @@ import { Empty, PageHeader, SectionTitle, StatCard } from "@/components/ui";
 export const metadata = { title: "داشبورد" };
 
 export default async function Dashboard() {
-  const user = await requireUser();
-  const off = await getDisabledFeatures();
+  const [user, off] = await Promise.all([requireUser(), getDisabledFeatures()]);
   const now = new Date();
-
-  const [pts] = await db.select({ s: sql<number>`coalesce(sum(${pointEvents.points}),0)::int` }).from(pointEvents).where(eq(pointEvents.userId, user.id));
-  const [higher] = await db.execute<{ n: number }>(sql`select count(*)::int as n from (select user_id, sum(points) s from point_events group by user_id having sum(points) > ${pts.s}) t`).then((r) => r.rows);
-  const [exCount] = await db.select({ n: count() }).from(examAttempts).where(and(eq(examAttempts.userId, user.id), sql`${examAttempts.status} in ('submitted','graded')`));
-  const badges = await db.select().from(userBadges).where(eq(userBadges.userId, user.id));
-
   const done = db.select({ id: assignmentDone.assignmentId }).from(assignmentDone).where(eq(assignmentDone.userId, user.id));
-  const todo = off.has("assignments") ? [] : await db.select({ a: assignments, sub: subjects.name }).from(assignments).leftJoin(subjects, eq(subjects.id, assignments.subjectId))
-    .where(and(eq(assignments.status, "active"), notInArray(assignments.id, sql`(${done})`), or(isNull(assignments.dueDate), gte(assignments.dueDate, now)))).orderBy(asc(assignments.dueDate)).limit(4);
-  const openExams = off.has("exams") ? [] : await db.select().from(exams).where(and(eq(exams.status, "published"), or(isNull(exams.startsAt), lte(exams.startsAt, now)), or(isNull(exams.endsAt), gte(exams.endsAt, now)))).orderBy(desc(exams.createdAt)).limit(3);
-  const news = off.has("announcements") ? [] : await db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.pinned), desc(announcements.createdAt)).limit(3);
-  const adRows = off.has("ads") ? [] : await db.select().from(ads).where(and(eq(ads.active, true), eq(ads.placement, "dashboard"), or(isNull(ads.startsAt), lte(ads.startsAt, now)), or(isNull(ads.endsAt), gte(ads.endsAt, now)))).limit(1);
+
+  const [[pts], [higher], [exCount], badges, todo, openExams, news, adRows] = await Promise.all([
+    db.select({ s: sql<number>`coalesce(sum(${pointEvents.points}),0)::int` }).from(pointEvents).where(eq(pointEvents.userId, user.id)),
+    db
+      .execute<{ n: number }>(
+        sql`select count(*)::int as n from (select user_id, sum(points) s from point_events group by user_id having sum(points) > coalesce((select sum(points) from point_events where user_id = ${user.id}), 0)) t`,
+      )
+      .then((r) => r.rows),
+    db.select({ n: count() }).from(examAttempts).where(and(eq(examAttempts.userId, user.id), sql`${examAttempts.status} in ('submitted','graded')`)),
+    db.select().from(userBadges).where(eq(userBadges.userId, user.id)),
+    off.has("assignments")
+      ? Promise.resolve([])
+      : db
+          .select({ a: assignments, sub: subjects.name })
+          .from(assignments)
+          .leftJoin(subjects, eq(subjects.id, assignments.subjectId))
+          .where(and(eq(assignments.status, "active"), notInArray(assignments.id, sql`(${done})`), or(isNull(assignments.dueDate), gte(assignments.dueDate, now))))
+          .orderBy(asc(assignments.dueDate))
+          .limit(4),
+    off.has("exams")
+      ? Promise.resolve([])
+      : db
+          .select()
+          .from(exams)
+          .where(and(eq(exams.status, "published"), or(isNull(exams.startsAt), lte(exams.startsAt, now)), or(isNull(exams.endsAt), gte(exams.endsAt, now))))
+          .orderBy(desc(exams.createdAt))
+          .limit(3),
+    off.has("announcements")
+      ? Promise.resolve([])
+      : db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.pinned), desc(announcements.createdAt)).limit(3),
+    off.has("ads")
+      ? Promise.resolve([])
+      : db
+          .select()
+          .from(ads)
+          .where(and(eq(ads.active, true), eq(ads.placement, "dashboard"), or(isNull(ads.startsAt), lte(ads.startsAt, now)), or(isNull(ads.endsAt), gte(ads.endsAt, now))))
+          .limit(1),
+  ]);
 
   return (
     <>

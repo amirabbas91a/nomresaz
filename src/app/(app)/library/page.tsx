@@ -17,19 +17,21 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   await requireUser();
   await gate("library");
   const sp = await searchParams;
-  const subs = await db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder));
   const conds = [eq(resources.status, "published")];
   if (sp.subject && Number(sp.subject)) conds.push(eq(resources.subjectId, Number(sp.subject)));
   if (sp.kind && KINDS[sp.kind]) conds.push(eq(resources.kind, sp.kind));
   if (sp.q?.trim()) conds.push(or(ilike(resources.title, `%${sp.q.trim()}%`), ilike(resources.description, `%${sp.q.trim()}%`), ilike(resources.chapter, `%${sp.q.trim()}%`))!);
-  const rows = await db
-    .select({ r: resources, sub: subjects.name, mime: files.mime, size: files.size })
-    .from(resources)
-    .leftJoin(subjects, eq(subjects.id, resources.subjectId))
-    .leftJoin(files, eq(files.id, resources.fileId))
-    .where(and(...conds))
-    .orderBy(sp.sort === "popular" ? desc(resources.downloads) : desc(resources.createdAt))
-    .limit(120);
+  const [subs, rows] = await Promise.all([
+    db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder)),
+    db
+      .select({ r: resources, sub: subjects.name, mime: files.mime, size: files.size })
+      .from(resources)
+      .leftJoin(subjects, eq(subjects.id, resources.subjectId))
+      .leftJoin(files, eq(files.id, resources.fileId))
+      .where(and(...conds))
+      .orderBy(sp.sort === "popular" ? desc(resources.downloads) : desc(resources.createdAt))
+      .limit(120),
+  ]);
 
   const view = sp.view === "list" ? "list" : "grid";
   const href = (o: Record<string, string | undefined>) => {
@@ -44,8 +46,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader title="کتابخانه منابع" subtitle="جزوه، نمونه سؤال، پاسخ‌نامه و منابع مجاز به تفکیک درس" actions={
         <div className="flex gap-1">
-          <Link href={href({ view: "grid" })} className="btn btn-icon" aria-label="نمای شبکه‌ای" aria-pressed={view === "grid"}><LayoutGrid size={18} /></Link>
-          <Link href={href({ view: "list" })} className="btn btn-icon" aria-label="نمای فهرستی" aria-pressed={view === "list"}><List size={18} /></Link>
+          <Link prefetch={false} href={href({ view: "grid" })} className="btn btn-icon" aria-label="نمای شبکه‌ای" aria-pressed={view === "grid"}><LayoutGrid size={18} /></Link>
+          <Link prefetch={false} href={href({ view: "list" })} className="btn btn-icon" aria-label="نمای فهرستی" aria-pressed={view === "list"}><List size={18} /></Link>
         </div>} />
       <form className="glass mb-4 flex flex-wrap items-center gap-2 p-3" role="search">
         <div className="relative min-w-[200px] flex-1"><Search size={17} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" /><input name="q" defaultValue={sp.q} className="input !ps-10" placeholder="جست‌وجو در عنوان، فصل یا توضیح…" aria-label="جست‌وجو" /></div>
@@ -55,12 +57,12 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         <button className="btn btn-primary">اعمال</button>
       </form>
       <div className="mb-3 flex flex-wrap gap-2" aria-label="درس‌ها">
-        <Link className="chip" href={href({ subject: undefined })} aria-pressed={!sp.subject}>همه درس‌ها</Link>
-        {subs.map((s) => <Link key={s.id} className="chip" href={href({ subject: String(s.id) })} aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
+        <Link prefetch={false} className="chip" href={href({ subject: undefined })} aria-pressed={!sp.subject}>همه درس‌ها</Link>
+        {subs.map((s) => <Link prefetch={false} key={s.id} className="chip" href={href({ subject: String(s.id) })} aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
       </div>
       <div className="mb-6 flex flex-wrap gap-2" aria-label="نوع منبع">
-        <Link className="chip" href={href({ kind: undefined })} aria-pressed={!sp.kind}>همه انواع</Link>
-        {Object.entries(KINDS).map(([k, l]) => <Link key={k} className="chip" href={href({ kind: k })} aria-pressed={sp.kind === k}>{l}</Link>)}
+        <Link prefetch={false} className="chip" href={href({ kind: undefined })} aria-pressed={!sp.kind}>همه انواع</Link>
+        {Object.entries(KINDS).map(([k, l]) => <Link prefetch={false} key={k} className="chip" href={href({ kind: k })} aria-pressed={sp.kind === k}>{l}</Link>)}
       </div>
 
       {rows.length === 0 ? <Empty title="منبعی یافت نشد" text="فیلترها را تغییر دهید؛ یا هنوز منبعی منتشر نشده است." /> : (

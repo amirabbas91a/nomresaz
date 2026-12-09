@@ -14,7 +14,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const user = await requireAdminPage();
   const sp = await searchParams;
   const c = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
-  const [uN, rN, eN, sN, aN, nN, pending] = await Promise.all([
+  const [uN, rN, eN, sN, aN, nN, pending, logs, failed, services, attemptRows] = await Promise.all([
     c(db.select({ n: count() }).from(users)),
     c(db.select({ n: count() }).from(resources)),
     c(db.select({ n: count() }).from(exams).where(eq(exams.status, "published"))),
@@ -22,13 +22,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     c(db.select({ n: count() }).from(assignments).where(eq(assignments.status, "active"))),
     c(db.select({ n: count() }).from(notebooks)),
     c(db.select({ n: count() }).from(notebooks).where(eq(notebooks.status, "pending"))),
+    hasPerm(user, "audit") ? db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(7) : Promise.resolve([]),
+    hasPerm(user, "audit") ? c(db.select({ n: count() }).from(auditLogs).where(sql`${auditLogs.result} <> 'ok' and ${auditLogs.createdAt} > now() - interval '7 days'`)) : Promise.resolve(0),
+    hasPerm(user, "settings") || hasPerm(user, "ai") ? getServices() : Promise.resolve([]),
+    db.select({ d: examAttempts.startedAt }).from(examAttempts).where(sql`${examAttempts.startedAt} > now() - interval '8 days'`),
   ]);
-  const logs = hasPerm(user, "audit") ? await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(7) : [];
-  const failed = hasPerm(user, "audit") ? await c(db.select({ n: count() }).from(auditLogs).where(sql`${auditLogs.result} <> 'ok' and ${auditLogs.createdAt} > now() - interval '7 days'`)) : 0;
-  const services = hasPerm(user, "settings") || hasPerm(user, "ai") ? await getServices() : [];
 
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 86400_000));
-  const attemptRows = await db.select({ d: examAttempts.startedAt }).from(examAttempts).where(sql`${examAttempts.startedAt} > now() - interval '8 days'`);
   const chart = days.map((d) => {
     const j = toJalali(d);
     const value = attemptRows.filter((r) => { const x = toJalali(r.d); return x.jy === j.jy && x.jm === j.jm && x.jd === j.jd; }).length;

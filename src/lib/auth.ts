@@ -8,7 +8,6 @@ import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { roles, sessions, users } from "@/db/schema";
 import { ALL_PERMS } from "./permissions";
-import { ensureSeed } from "./seed";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 export const SESSION_COOKIE = "nm_session";
@@ -65,7 +64,6 @@ export type SessionUser = {
 };
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  await ensureSeed();
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const rows = await db

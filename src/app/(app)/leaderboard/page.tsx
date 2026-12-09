@@ -25,23 +25,25 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
   const kind = KINDS.some((k) => k[0] === sp.kind) ? sp.kind! : "all";
   const since = period === "week" ? sql`now() - interval '7 days'` : period === "month" ? sql`now() - interval '30 days'` : sql`'-infinity'::timestamptz`;
   const kindCond = kind === "all" ? sql`true` : sql`p.kind = ${kind}`;
-  const res = await db.execute<{ id: string; name: string; total: number; visible: boolean }>(sql`
-    select u.id, u.name, u.leaderboard_visible as visible, sum(p.points)::int as total
-    from point_events p join users u on u.id = p.user_id
-    where p.created_at >= ${since} and ${kindCond}
-    group by u.id, u.name, u.leaderboard_visible
-    order by total desc, u.name asc limit 100`);
+  const [res, myBadges] = await Promise.all([
+    db.execute<{ id: string; name: string; total: number; visible: boolean }>(sql`
+      select u.id, u.name, u.leaderboard_visible as visible, sum(p.points)::int as total
+      from point_events p join users u on u.id = p.user_id
+      where p.created_at >= ${since} and ${kindCond}
+      group by u.id, u.name, u.leaderboard_visible
+      order by total desc, u.name asc limit 100`),
+    db.execute<{ badge_key: string }>(sql`select badge_key from user_badges where user_id = ${user.id}`),
+  ]);
   const all = res.rows;
   const visible = all.filter((r) => r.visible).slice(0, 20);
   const myIdx = all.findIndex((r) => r.id === user.id);
-  const myBadges = await db.execute<{ badge_key: string }>(sql`select badge_key from user_badges where user_id = ${user.id}`);
   const have = new Set(myBadges.rows.map((r) => r.badge_key));
   const link = (o: Record<string, string>) => `/leaderboard?${new URLSearchParams({ period, kind, ...o })}`;
   return (
     <>
       <PageHeader title="رتبه‌بندی و نشان‌ها" subtitle="فقط نام کوتاه نمایش داده می‌شود؛ می‌توانی از حساب کاربری خودت را پنهان کنی." />
-      <div className="mb-3 flex flex-wrap gap-2">{PERIODS.map(([k, l]) => <Link key={k} href={link({ period: k })} className="chip" aria-pressed={period === k}>{l}</Link>)}</div>
-      <div className="mb-6 flex flex-wrap gap-2">{KINDS.map(([k, l]) => <Link key={k} href={link({ kind: k })} className="chip" aria-pressed={kind === k}>{l}</Link>)}</div>
+      <div className="mb-3 flex flex-wrap gap-2">{PERIODS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ period: k })} className="chip" aria-pressed={period === k}>{l}</Link>)}</div>
+      <div className="mb-6 flex flex-wrap gap-2">{KINDS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ kind: k })} className="chip" aria-pressed={kind === k}>{l}</Link>)}</div>
       {myIdx >= 0 && <div className="glass mb-5 flex items-center justify-between p-4"><span className="font-bold">رتبه و امتیاز تو</span><span className="badge badge-info !text-sm">رتبه {fa(myIdx + 1)} · {fa(all[myIdx].total)} امتیاز</span></div>}
       {visible.length === 0 ? <Empty title="هنوز امتیازی ثبت نشده" text="با شرکت در آزمون‌ها و مسابقه‌ها امتیاز بگیر." /> : (
         <div className="glass-solid overflow-hidden">

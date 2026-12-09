@@ -83,7 +83,7 @@ export default async function HomePage() {
         <section className="mb-14 grid grid-cols-2 gap-3 md:grid-cols-6" aria-label="دسترسی سریع">
           {QUICK.filter((q) => !off.has(q.f)).map((q, i) => (
             <Reveal key={q.href} delay={i * 0.06}>
-              <Link href={user ? q.href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-5 text-center">
+              <Link prefetch={false} href={user ? q.href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-5 text-center">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand"><q.icon size={23} /></span>
                 <span className="text-sm font-bold">{q.label}</span>
               </Link>

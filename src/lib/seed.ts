@@ -21,20 +21,14 @@ const INITIAL_SUBJECTS: { name: string; teacher: string | null }[] = [
   { name: "مشاوره", teacher: "آقای عاطفی‌پور" },
 ];
 
-const g = globalThis as typeof globalThis & { __nmSeeded?: Promise<void> };
+let seeded = false;
 
-export function ensureSeed() {
-  if (!g.__nmSeeded) {
-    g.__nmSeeded = (async () => {
-      await db.insert(roles).values(DEFAULT_ROLES).onConflictDoNothing();
-      const [{ n }] = await db.select({ n: count() }).from(subjects);
-      if (n === 0) {
-        await db.insert(subjects).values(INITIAL_SUBJECTS.map((s, i) => ({ ...s, sortOrder: i + 1 })));
-      }
-    })().catch((e) => {
-      g.__nmSeeded = undefined;
-      throw e;
-    });
+export async function ensureSeed() {
+  if (seeded) return;
+  await db.insert(roles).values(DEFAULT_ROLES).onConflictDoNothing();
+  const [{ n }] = await db.select({ n: count() }).from(subjects);
+  if (n === 0) {
+    await db.insert(subjects).values(INITIAL_SUBJECTS.map((s, i) => ({ ...s, sortOrder: i + 1 })));
   }
-  return g.__nmSeeded;
+  seeded = true;
 }

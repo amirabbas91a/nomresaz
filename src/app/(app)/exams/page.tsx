@@ -14,9 +14,11 @@ export default async function ExamsPage() {
   const user = await requireUser();
   await gate("exams");
   const now = new Date();
-  const rows = await db.select({ e: exams, sub: subjects.name }).from(exams).leftJoin(subjects, eq(subjects.id, exams.subjectId))
-    .where(and(eq(exams.status, "published"), or(isNull(exams.endsAt), gte(exams.endsAt, new Date(now.getTime() - 30 * 86400_000))))).orderBy(desc(exams.createdAt));
-  const mine = await db.select().from(examAttempts).where(eq(examAttempts.userId, user.id)).orderBy(desc(examAttempts.startedAt));
+  const [rows, mine] = await Promise.all([
+    db.select({ e: exams, sub: subjects.name }).from(exams).leftJoin(subjects, eq(subjects.id, exams.subjectId))
+      .where(and(eq(exams.status, "published"), or(isNull(exams.endsAt), gte(exams.endsAt, new Date(now.getTime() - 30 * 86400_000))))).orderBy(desc(exams.createdAt)),
+    db.select().from(examAttempts).where(eq(examAttempts.userId, user.id)).orderBy(desc(examAttempts.startedAt)),
+  ]);
   const active = rows.filter(({ e }) => (!e.startsAt || e.startsAt <= now) && (!e.endsAt || e.endsAt >= now));
   const other = rows.filter((r) => !active.includes(r));
   void lte;

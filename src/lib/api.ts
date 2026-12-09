@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { features } from "@/db/schema";
 import { getCurrentUser, hasPerm, type SessionUser } from "./auth";
 import { logAudit } from "./audit";
+import { getDisabledFeatures } from "./settings";
 
 export class HttpError extends Error {
   constructor(
@@ -85,8 +86,8 @@ export async function needPerm(perm: string): Promise<SessionUser> {
 }
 
 export async function isFeatureOn(key: string) {
-  const [f] = await db.select().from(features).where(eq(features.key, key));
-  return f ? f.enabled : true;
+  const off = await getDisabledFeatures();
+  return !off.has(key);
 }
 
 export async function needFeature(key: string) {

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { features, settings } from "@/db/schema";
@@ -27,20 +28,36 @@ export const SITE_DEFAULTS = {
   heroText: "نکته‌نامه، آزمون آنلاین، تکلیف و منابع درسی پایه نهم در یک‌جا؛ با دستیار هوشمند و رتبه‌بندی منصفانه.",
 };
 
-export async function getSetting<T>(key: string, fallback: T): Promise<T> {
-  const [row] = await db.select().from(settings).where(eq(settings.key, key));
-  return row ? (row.value as T) : fallback;
+const TTL_MS = 30_000;
+const settingsCache = new Map<string, { value: unknown; expires: number }>();
+let disabledFeaturesCache: { keys: string[]; expires: number } | null = null;
+
+export function invalidateFeaturesCache() {
+  disabledFeaturesCache = null;
 }
+
+export const getSetting = cache(async <T>(key: string, fallback: T): Promise<T> => {
+  const now = Date.now();
+  const hit = settingsCache.get(key);
+  if (hit && hit.expires > now) {
+    return (hit.value === undefined ? fallback : hit.value) as T;
+  }
+  const [row] = await db.select().from(settings).where(eq(settings.key, key));
+  const val = row ? (row.value as T) : undefined;
+  settingsCache.set(key, { value: val, expires: now + TTL_MS });
+  return val === undefined ? fallback : val;
+});
 
 export async function setSetting(key: string, value: unknown) {
   await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+  settingsCache.set(key, { value, expires: Date.now() + TTL_MS });
 }
 
-export async function getSite() {
+export const getSite = cache(async () => {
   return { ...SITE_DEFAULTS, ...(await getSetting<Partial<typeof SITE_DEFAULTS>>("site", {})) };
-}
+});
 
-export async function getHomeSections() {
+export const getHomeSections = cache(async () => {
   const saved = await getSetting<HomeSection[]>("home_sections", []);
   const known = new Map(DEFAULT_HOME_SECTIONS.map((s) => [s.key, s]));
   const out: HomeSection[] = [];
@@ -51,9 +68,15 @@ export async function getHomeSections() {
     }
   }
   return [...out, ...known.values()];
-}
+});
 
-export async function getDisabledFeatures() {
+export const getDisabledFeatures = cache(async () => {
+  const now = Date.now();
+  if (disabledFeaturesCache && disabledFeaturesCache.expires > now) {
+    return new Set(disabledFeaturesCache.keys);
+  }
   const rows = await db.select().from(features);
-  return new Set(rows.filter((r) => !r.enabled).map((r) => r.key));
-}
+  const keys = rows.filter((r) => !r.enabled).map((r) => r.key);
+  disabledFeaturesCache = { keys, expires: now + TTL_MS };
+  return new Set(keys);
+});

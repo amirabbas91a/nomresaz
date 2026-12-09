@@ -1,5 +1,9 @@
 .vercel
 .env*
+.open-next
+.wrangler
+.next
+node_modules
 
 # Added by ML AI Code: build output and caches
 *.tsbuildinfo

@@ -88,7 +88,7 @@ export function Shell({
             {g.items.map((it) => {
               const Icon = ICONS[it.icon] ?? FileText;
               return (
-                <Link key={it.href} href={it.href} className="nav-link hover-lift" aria-current={active(it.href) ? "page" : undefined} title={it.label}>
+                <Link prefetch={false} key={it.href} href={it.href} className="nav-link hover-lift" aria-current={active(it.href) ? "page" : undefined} title={it.label}>
                   <Icon size={19} className="flex-none" />
                   {!(collapsed && !mobile) && <span className="truncate">{it.label}</span>}
                 </Link>
@@ -99,7 +99,7 @@ export function Shell({
       </div>
       <div className="border-t border-[var(--glass-border)] p-3">
         {canAdmin && (
-          <Link href={admin ? "/dashboard" : "/admin"} className="nav-link" title={admin ? "نمای دانش‌آموز" : "پنل مدیریت"}>
+          <Link prefetch={false} href={admin ? "/dashboard" : "/admin"} className="nav-link" title={admin ? "نمای دانش‌آموز" : "پنل مدیریت"}>
             {admin ? <GraduationCap size={19} /> : <Shield size={19} />}
             {!(collapsed && !mobile) && <span>{admin ? "نمای دانش‌آموز" : "پنل مدیریت"}</span>}
           </Link>
@@ -163,8 +163,8 @@ export function Shell({
               {menu && (
                 <div className="glass-float pop-in absolute end-0 top-12 z-40 w-60 p-2">
                   <div className="px-3 py-2"><div className="font-bold">{user.name}</div><div className="text-xs text-muted">{user.roleName}</div></div>
-                  <Link href="/profile" className="nav-link">حساب کاربری</Link>
-                  {canAdmin && <Link href={admin ? "/dashboard" : "/admin"} className="nav-link">{admin ? "نمای دانش‌آموز" : "پنل مدیریت"}</Link>}
+                  <Link prefetch={false} href="/profile" className="nav-link">حساب کاربری</Link>
+                  {canAdmin && <Link prefetch={false} href={admin ? "/dashboard" : "/admin"} className="nav-link">{admin ? "نمای دانش‌آموز" : "پنل مدیریت"}</Link>}
                   <button className="nav-link w-full text-danger" onClick={logout}><LogOut size={18} />خروج</button>
                 </div>
               )}
@@ -178,7 +178,7 @@ export function Shell({
         {mobileItems.map((it) => {
           const Icon = ICONS[it.icon] ?? FileText;
           return (
-            <Link key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined} className="flex min-w-[64px] flex-col items-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-bold text-muted aria-[current=page]:bg-[var(--brand-soft)] aria-[current=page]:text-brand">
+            <Link prefetch={false} key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined} className="flex min-w-[64px] flex-col items-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-bold text-muted aria-[current=page]:bg-[var(--brand-soft)] aria-[current=page]:text-brand">
               <Icon size={20} /><span>{it.label.replace("ChatGPT - ", "").replace("و نتایج", "")}</span>
             </Link>
           );

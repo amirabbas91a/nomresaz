@@ -31,23 +31,25 @@ export default async function Assignments({ searchParams }: { searchParams: Prom
     else conds.push(or(isNull(assignments.dueDate), gte(assignments.dueDate, tehranDayStart(0)))!);
   }
   if (sp.subject && Number(sp.subject)) conds.push(eq(assignments.subjectId, Number(sp.subject)));
-  const rows = await db
-    .select({ a: assignments, sub: subjects.name, doneAt: assignmentDone.doneAt })
-    .from(assignments)
-    .leftJoin(subjects, eq(subjects.id, assignments.subjectId))
-    .leftJoin(assignmentDone, and(eq(assignmentDone.assignmentId, assignments.id), eq(assignmentDone.userId, user.id)))
-    .where(and(...conds))
-    .orderBy(tab === "history" ? desc(assignments.dueDate) : asc(assignments.dueDate))
-    .limit(100);
-  const subs = await db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder));
+  const [rows, subs] = await Promise.all([
+    db
+      .select({ a: assignments, sub: subjects.name, doneAt: assignmentDone.doneAt })
+      .from(assignments)
+      .leftJoin(subjects, eq(subjects.id, assignments.subjectId))
+      .leftJoin(assignmentDone, and(eq(assignmentDone.assignmentId, assignments.id), eq(assignmentDone.userId, user.id)))
+      .where(and(...conds))
+      .orderBy(tab === "history" ? desc(assignments.dueDate) : asc(assignments.dueDate))
+      .limit(100),
+    db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder)),
+  ]);
   void lte;
   return (
     <>
       <PageHeader title="تکالیف" subtitle="مهلت‌ها را از دست نده؛ انجام‌شده‌ها را علامت بزن" />
-      <div className="mb-4 flex flex-wrap gap-2">{TABS.map(([k, l]) => <Link key={k} href={`/assignments?tab=${k}${sp.subject ? `&subject=${sp.subject}` : ""}`} className="chip" aria-pressed={tab === k}>{l}</Link>)}</div>
+      <div className="mb-4 flex flex-wrap gap-2">{TABS.map(([k, l]) => <Link prefetch={false} key={k} href={`/assignments?tab=${k}${sp.subject ? `&subject=${sp.subject}` : ""}`} className="chip" aria-pressed={tab === k}>{l}</Link>)}</div>
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href={`/assignments?tab=${tab}`} className="chip" aria-pressed={!sp.subject}>همه درس‌ها</Link>
-        {subs.map((s) => <Link key={s.id} href={`/assignments?tab=${tab}&subject=${s.id}`} className="chip" aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
+        <Link prefetch={false} href={`/assignments?tab=${tab}`} className="chip" aria-pressed={!sp.subject}>همه درس‌ها</Link>
+        {subs.map((s) => <Link prefetch={false} key={s.id} href={`/assignments?tab=${tab}&subject=${s.id}`} className="chip" aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
       </div>
       {rows.length === 0 ? <Empty title="تکلیفی در این بخش نیست" /> : (
         <div className="grid gap-3">
