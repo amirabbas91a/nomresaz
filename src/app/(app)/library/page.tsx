@@ -80,8 +80,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 <div className={`flex items-center gap-2 ${view === "list" ? "ms-auto" : ""}`}>
                   <span className="text-xs text-faint">{formatJalali(r.createdAt)}{size ? ` · ${fileSizeLabel(size)}` : ""}</span>
                   <span className="flex-1" />
-                  {r.fileId && canPreview && <a className="btn btn-sm" href={`/api/files/${r.fileId}`} target="_blank" rel="noopener"><Eye size={16} />پیش‌نمایش</a>}
-                  {r.fileId && <a className="btn btn-primary btn-sm" href={`/api/files/${r.fileId}?dl=1`}><Download size={16} />دانلود</a>}
+                  {r.fileId && canPreview && <Link prefetch={false} className="btn btn-sm" href={`/library/${r.id}`}><Eye size={16} />مطالعه</Link>}
+                  {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm" href={`/api/files/${r.fileId}?dl=1`}><Download size={16} />دانلود</a>}
                   {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm" href={r.externalUrl} target="_blank" rel="noopener noreferrer">مشاهده</a>}
                 </div>
               </article>

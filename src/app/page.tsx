@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Bot, ClipboardCheck, GraduationCap, Library, NotebookPen, Search, Sparkles, Trophy, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDisabledFeatures, getSite } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
@@ -10,12 +10,14 @@ import { Reveal } from "@/components/Reveal";
 export const dynamic = "force-dynamic";
 
 const QUICK = [
-  { href: "/notebook", label: "نکته‌نامه‌ساز", icon: NotebookPen, f: "notebook" },
-  { href: "/library", label: "کتابخانه", icon: Library, f: "library" },
-  { href: "/exams", label: "آزمون آنلاین", icon: GraduationCap, f: "exams" },
-  { href: "/assignments", label: "تکالیف", icon: ClipboardCheck, f: "assignments" },
-  { href: "/leaderboard", label: "رتبه‌بندی", icon: Trophy, f: "leaderboard" },
-  { href: "/tips", label: "نکته‌های درسی", icon: Sparkles, f: "tips" },
+  { href: "/lessons", label: "درس‌خانه", icon: BookOpen, f: "", pub: false },
+  { href: "/notebook", label: "نکته‌نامه‌ساز", icon: NotebookPen, f: "notebook", pub: false },
+  { href: "/library", label: "کتابخانه", icon: Library, f: "library", pub: false },
+  { href: "/exams", label: "آزمون آنلاین", icon: GraduationCap, f: "exams", pub: false },
+  { href: "/assignments", label: "تکالیف", icon: ClipboardCheck, f: "assignments", pub: false },
+  { href: "/leaderboard", label: "رتبه‌بندی", icon: Trophy, f: "leaderboard", pub: false },
+  { href: "/football", label: "لذت فوتبال", icon: Trophy, f: "", pub: true },
+  { href: "/help", label: "راهنما", icon: HelpCircle, f: "", pub: true },
 ];
 
 export default async function HomePage() {
@@ -81,10 +83,10 @@ export default async function HomePage() {
           </Reveal>
         </section>
 
-        <section className="mb-14 grid grid-cols-2 gap-3 md:grid-cols-6" aria-label="دسترسی سریع">
-          {QUICK.filter((q) => !off.has(q.f)).map((q, i) => (
-            <Reveal key={q.href} delay={i * 0.06}>
-              <Link prefetch={false} href={user ? q.href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-5 text-center">
+        <section className="mb-14 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="دسترسی سریع">
+          {QUICK.filter((q) => !q.f || !off.has(q.f)).map((q, i) => (
+            <Reveal key={q.href} delay={i * 0.05}>
+              <Link prefetch={false} href={user || q.pub ? q.href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-5 text-center">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand"><q.icon size={23} /></span>
                 <span className="text-sm font-bold">{q.label}</span>
               </Link>

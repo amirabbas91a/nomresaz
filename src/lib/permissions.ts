@@ -16,6 +16,10 @@ export const PERMISSIONS = [
   { key: "settings", label: "تنظیمات و مرکز قابلیت‌ها" },
   { key: "ai", label: "دستیار هوش مصنوعی" },
   { key: "audit", label: "گزارش‌ها و ثبت رویدادها" },
+  { key: "football", label: "مدیریت لذت فوتبال" },
+  { key: "lessons", label: "مدیریت درس‌خانه" },
+  { key: "help", label: "مدیریت راهنما و ویدئوها" },
+  { key: "messages", label: "پیام‌رسان مدیران" },
 ] as const;
 
 export type PermKey = (typeof PERMISSIONS)[number]["key"];

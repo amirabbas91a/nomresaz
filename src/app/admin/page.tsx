@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { count, desc, eq, sql } from "drizzle-orm";
-import { BookOpen, ClipboardList, FileText, GraduationCap, Library, ScrollText, Users } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, GraduationCap, HardDrive, HelpCircle, Library, ScrollText, Trophy, Users } from "lucide-react";
 import { db } from "@/db";
-import { assignments, auditLogs, examAttempts, exams, notebooks, resources, surveys, users } from "@/db/schema";
+import { assignments, auditLogs, examAttempts, exams, files, footballItems, helpGuides, lessons, notebooks, pages, resources, surveys, users } from "@/db/schema";
 import { hasPerm, requireAdminPage } from "@/lib/auth";
+import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getServices, SERVICE_STATE_LABEL } from "@/lib/services";
 import { fa, formatJalali, toJalali } from "@/lib/jalali";
 import { BarChart, Empty, PageHeader, SectionTitle, StatCard } from "@/components/ui";
@@ -12,9 +13,10 @@ export const metadata = { title: "داشبورد مدیریت" };
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const user = await requireAdminPage();
+  await ensureUpgradedSchema();
   const sp = await searchParams;
   const c = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
-  const [uN, rN, eN, sN, aN, nN, pending, logs, failed, services, attemptRows] = await Promise.all([
+  const [uN, rN, eN, sN, aN, nN, pending, lN, hN, fN, pN, storageRow, logs, failed, services, attemptRows] = await Promise.all([
     c(db.select({ n: count() }).from(users)),
     c(db.select({ n: count() }).from(resources)),
     c(db.select({ n: count() }).from(exams).where(eq(exams.status, "published"))),
@@ -22,11 +24,17 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     c(db.select({ n: count() }).from(assignments).where(eq(assignments.status, "active"))),
     c(db.select({ n: count() }).from(notebooks)),
     c(db.select({ n: count() }).from(notebooks).where(eq(notebooks.status, "pending"))),
+    c(db.select({ n: count() }).from(lessons)),
+    c(db.select({ n: count() }).from(helpGuides)),
+    c(db.select({ n: count() }).from(footballItems)),
+    c(db.select({ n: count() }).from(pages)),
+    db.select({ bytes: sql<number>`coalesce(sum(${files.size}), 0)::bigint` }).from(files),
     hasPerm(user, "audit") ? db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(7) : Promise.resolve([]),
     hasPerm(user, "audit") ? c(db.select({ n: count() }).from(auditLogs).where(sql`${auditLogs.result} <> 'ok' and ${auditLogs.createdAt} > now() - interval '7 days'`)) : Promise.resolve(0),
     hasPerm(user, "settings") || hasPerm(user, "ai") ? getServices() : Promise.resolve([]),
     db.select({ d: examAttempts.startedAt }).from(examAttempts).where(sql`${examAttempts.startedAt} > now() - interval '8 days'`),
   ]);
+  const storageMb = Math.round(Number(storageRow[0]?.bytes ?? 0) / (1024 * 1024));
 
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 86400_000));
   const chart = days.map((d) => {
@@ -37,16 +45,21 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="داشبورد مدیریت" subtitle="آمار زنده از پایگاه داده — بدون داده ساختگی" />
+      <PageHeader title="میز کار مدیریت" subtitle="آمار زنده از پایگاه داده — بدون داده ساختگی" />
       {sp.denied && <div className="badge badge-danger mb-4 !rounded-xl !px-3 !py-2">به آن بخش دسترسی ندارید.</div>}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="کاربران" value={uN} icon={<Users size={20} />} />
+        <StatCard label="درس‌نامه‌ها" value={lN} icon={<BookOpen size={20} />} tone="teal" />
+        <StatCard label="راهنما و ویدئوها" value={hN} icon={<HelpCircle size={20} />} />
         <StatCard label="منابع کتابخانه" value={rN} icon={<Library size={20} />} tone="teal" />
         <StatCard label="آزمون‌های فعال" value={eN} icon={<GraduationCap size={20} />} />
         <StatCard label="نظرسنجی‌های فعال" value={sN} icon={<ScrollText size={20} />} tone="warn" />
         <StatCard label="تکالیف فعال" value={aN} icon={<ClipboardList size={20} />} tone="ok" />
         <StatCard label="نکته‌نامه‌ها" value={nN} hint={pending ? `${fa(pending)} مورد در انتظار تأیید` : undefined} icon={<FileText size={20} />} tone="teal" />
-        <StatCard label="رویدادهای ناموفق/ردشده (۷ روز)" value={failed} icon={<BookOpen size={20} />} tone="warn" />
+        <StatCard label="لذت فوتبال" value={fN} icon={<Trophy size={20} />} />
+        <StatCard label="صفحه‌ها" value={pN} icon={<FileText size={20} />} />
+        <StatCard label="فضای ذخیره‌سازی (MB)" value={storageMb} icon={<HardDrive size={20} />} tone="teal" />
+        <StatCard label="رویدادهای ناموفق (۷ روز)" value={failed} icon={<BookOpen size={20} />} tone="warn" />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.3fr_1fr]">

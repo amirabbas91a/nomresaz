@@ -1,0 +1,76 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { ArrowRight } from "lucide-react";
+import { db } from "@/db";
+import { files, libraryProgress, resources, subjects } from "@/db/schema";
+import { requireUser } from "@/lib/auth";
+import { gate } from "@/lib/gate";
+import { ensureUpgradedSchema } from "@/lib/migrate";
+import { PdfReader } from "@/components/PdfReader";
+
+export const metadata = { title: "مطالعه کتاب" };
+
+export default async function LibraryDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  await gate("library");
+  await ensureUpgradedSchema();
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) notFound();
+
+  const [[row], [prog]] = await Promise.all([
+    db
+      .select({ r: resources, sub: subjects.name, mime: files.mime })
+      .from(resources)
+      .leftJoin(subjects, eq(subjects.id, resources.subjectId))
+      .leftJoin(files, eq(files.id, resources.fileId))
+      .where(eq(resources.id, id)),
+    db
+      .select()
+      .from(libraryProgress)
+      .where(and(eq(libraryProgress.userId, user.id), eq(libraryProgress.resourceId, id))),
+  ]);
+
+  if (!row) notFound();
+  const { r, sub, mime } = row;
+  if (r.status !== "published" && user.permissions.length === 0) notFound();
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link prefetch={false} href="/library" className="btn btn-sm"><ArrowRight size={15} />بازگشت به کتابخانه</Link>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {sub && <span className="badge badge-info">{sub}</span>}
+          {r.grade && <span className="badge">پایه {r.grade}</span>}
+          {r.publisher && <span className="badge">{r.publisher}</span>}
+        </div>
+      </div>
+
+      <div className="glass-solid p-5">
+        <h1 className="m-0 text-xl font-extrabold">{r.title}</h1>
+        {r.description && <p className="mb-0 mt-1 text-sm text-muted">{r.description}</p>}
+        {r.licenseNote && <div className="mt-2 text-xs text-faint">حقوق و منبع: {r.licenseNote}</div>}
+      </div>
+
+      {r.fileId && mime === "application/pdf" ? (
+        <PdfReader
+          resourceId={r.id}
+          fileUrl={`/api/files/${r.fileId}`}
+          title={r.title}
+          initialPage={prog?.lastPage ?? 1}
+          totalPages={r.pageCount}
+          allowDownload={r.allowDownload}
+        />
+      ) : r.fileId && mime?.startsWith("image/") ? (
+        <div className="glass-solid p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/files/${r.fileId}`} alt={r.title} className="mx-auto max-h-[80vh] rounded-xl object-contain" />
+        </div>
+      ) : r.externalUrl ? (
+        <div className="glass-solid p-6 text-center">
+          <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">باز کردن منبع</a>
+        </div>
+      ) : null}
+    </div>
+  );
+}

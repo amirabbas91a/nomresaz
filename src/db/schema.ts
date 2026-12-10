@@ -40,6 +40,10 @@ export const users = pgTable(
     grade: text("grade").notNull().default("نهم"),
     active: boolean("active").notNull().default(true),
     leaderboardVisible: boolean("leaderboard_visible").notNull().default(true),
+    avatarUrl: text("avatar_url"),
+    coverUrl: text("cover_url"),
+    bio: text("bio"),
+    privacy: jsonb("privacy").$type<{ showBio?: boolean; showBadges?: boolean; showExams?: boolean; showGrade?: boolean }>().notNull().default({}),
     createdAt: now(),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   },
@@ -93,6 +97,14 @@ export const resources = pgTable(
     externalUrl: text("external_url"),
     status: text("status").notNull().default("draft"),
     publisherId: uuid("publisher_id").references(() => users.id, { onDelete: "set null" }),
+    grade: text("grade"),
+    academicYear: text("academic_year"),
+    publisher: text("publisher"),
+    coverImageUrl: text("cover_image_url"),
+    pageCount: integer("page_count"),
+    licenseNote: text("license_note"),
+    allowDownload: boolean("allow_download").notNull().default(true),
+    allowPrint: boolean("allow_print").notNull().default(true),
     downloads: integer("downloads").notNull().default(0),
     createdAt: now(),
   },
@@ -374,13 +386,17 @@ export const programs = pgTable("programs", {
 
 export type PageBlock = {
   id: string;
-  type: "hero" | "text" | "image" | "list" | "cta";
+  type: "hero" | "text" | "image" | "list" | "cta" | "gallery" | "video" | "link" | "divider" | "columns" | "card" | "stats" | "quote" | "file" | "faq";
   title?: string;
   text?: string;
   imageUrl?: string;
   items?: string[];
   buttonLabel?: string;
   buttonUrl?: string;
+  color?: string;
+  bgColor?: string;
+  align?: "start" | "center" | "end";
+  locked?: boolean;
 };
 
 export const pages = pgTable(
@@ -389,9 +405,16 @@ export const pages = pgTable(
     id: serial("id").primaryKey(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
+    description: text("description"),
+    socialImage: text("social_image"),
+    accessLevel: text("access_level").notNull().default("public"),
+    template: text("template").notNull().default("standard"),
     blocks: jsonb("blocks").$type<PageBlock[]>().notNull().default([]),
+    versions: jsonb("versions").$type<{ at: string; by: string; title: string; blocks: PageBlock[] }[]>().notNull().default([]),
     status: text("status").notNull().default("draft"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     createdAt: now(),
   },
   (t) => [uniqueIndex("pages_slug_idx").on(t.slug)],
@@ -446,3 +469,235 @@ export const aiMessages = pgTable(
   },
   (t) => [index("ai_msg_conv_idx").on(t.conversationId)],
 );
+
+// ───────── Chunked / Resumable Large File Uploads ─────────
+export const fileUploads = pgTable("file_uploads", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  totalSize: integer("total_size").notNull(),
+  chunkSize: integer("chunk_size").notNull().default(1048576),
+  totalChunks: integer("total_chunks").notNull(),
+  uploadedChunks: integer("uploaded_chunks").array().notNull().default([]),
+  isPublic: boolean("is_public").notNull().default(false),
+  status: text("status").notNull().default("uploading"), // uploading | completed | canceled | error
+  fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+  createdAt: now(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const fileChunks = pgTable(
+  "file_chunks",
+  {
+    uploadId: uuid("upload_id").notNull().references(() => fileUploads.id, { onDelete: "cascade" }),
+    chunkIndex: integer("chunk_index").notNull(),
+    data: bytea("data").notNull(),
+    size: integer("size").notNull(),
+    createdAt: now(),
+  },
+  (t) => [primaryKey({ columns: [t.uploadId, t.chunkIndex] })],
+);
+
+// ───────── Lezzat-e Football ─────────
+export const footballItems = pgTable("football_items", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull().default("news"), // news | report | video | player | analysis
+  title: text("title").notNull(),
+  summary: text("summary"),
+  body: text("body").notNull().default(""),
+  imageUrl: text("image_url"),
+  videoUrl: text("video_url"),
+  tags: text("tags").array().notNull().default([]),
+  authorName: text("author_name"),
+  licenseNote: text("license_note"),
+  pinned: boolean("pinned").notNull().default(false),
+  status: text("status").notNull().default("draft"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: now(),
+});
+
+export type LeagueStandingRow = {
+  team: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  gf: number;
+  ga: number;
+  points: number;
+};
+
+export const footballLeagues = pgTable("football_leagues", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  season: text("season").notNull().default("۱۴۰۵"),
+  description: text("description"),
+  logoUrl: text("logo_url"),
+  standings: jsonb("standings").$type<LeagueStandingRow[]>().notNull().default([]),
+  status: text("status").notNull().default("published"),
+  createdAt: now(),
+});
+
+export const footballMatches = pgTable("football_matches", {
+  id: serial("id").primaryKey(),
+  leagueId: integer("league_id").references(() => footballLeagues.id, { onDelete: "set null" }),
+  homeTeam: text("home_team").notNull(),
+  awayTeam: text("away_team").notNull(),
+  homeScore: integer("home_score"),
+  awayScore: integer("away_score"),
+  matchAt: timestamp("match_at", { withTimezone: true }),
+  timezone: text("timezone").notNull().default("Asia/Tehran"),
+  venue: text("venue"),
+  status: text("status").notNull().default("scheduled"), // scheduled | live | finished | postponed
+  sourceNote: text("source_note"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ───────── Darskhaneh (Lesson Hub) ─────────
+export const lessons = pgTable("lessons", {
+  id: serial("id").primaryKey(),
+  subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+  grade: text("grade").notNull().default("نهم"),
+  chapter: text("chapter"),
+  topic: text("topic"),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  body: text("body").notNull().default(""),
+  imageUrl: text("image_url"),
+  videoUrl: text("video_url"),
+  fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+  tags: text("tags").array().notNull().default([]),
+  readMinutes: integer("read_minutes").notNull().default(5),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+  authorName: text("author_name"),
+  status: text("status").notNull().default("draft"), // draft | review | scheduled | published | archived
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: now(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id").notNull().references(() => lessons.id, { onDelete: "cascade" }),
+    scrollPct: integer("scroll_pct").notNull().default(0),
+    bookmarked: boolean("bookmarked").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
+);
+
+// ───────── Help Center (راهنما) ─────────
+export const helpGuides = pgTable("help_guides", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  body: text("body").notNull().default(""),
+  category: text("category").notNull().default("start"),
+  tags: text("tags").array().notNull().default([]),
+  videoFileId: uuid("video_file_id").references(() => files.id, { onDelete: "set null" }),
+  videoUrl: text("video_url"),
+  thumbnailUrl: text("thumbnail_url"),
+  durationSec: integer("duration_sec"),
+  visibility: text("visibility").notNull().default("public"), // public | auth | staff
+  status: text("status").notNull().default("draft"), // uploading | processing | ready | published | error | archived
+  views: integer("views").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: now(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ───────── Staff Messenger ─────────
+export const staffThreads = pgTable("staff_threads", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  type: text("type").notNull().default("direct"), // direct | group | broadcast
+  title: text("title").notNull().default("گفت‌وگو"),
+  topic: text("topic"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: now(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const staffThreadMembers = pgTable(
+  "staff_thread_members",
+  {
+    threadId: uuid("thread_id").notNull().references(() => staffThreads.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"), // owner | admin | member
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.threadId, t.userId] })],
+);
+
+export const staffMessages = pgTable(
+  "staff_messages",
+  {
+    id: serial("id").primaryKey(),
+    threadId: uuid("thread_id").notNull().references(() => staffThreads.id, { onDelete: "cascade" }),
+    senderId: uuid("sender_id").references(() => users.id, { onDelete: "set null" }),
+    senderName: text("sender_name").notNull(),
+    body: text("body").notNull(),
+    fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+    fileType: text("file_type"),
+    pinned: boolean("pinned").notNull().default(false),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: now(),
+  },
+  (t) => [index("staff_msg_thread_idx").on(t.threadId)],
+);
+
+// ───────── Library PDF Progress & Moderation & Notifications ─────────
+export const libraryProgress = pgTable(
+  "library_progress",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    resourceId: integer("resource_id").notNull().references(() => resources.id, { onDelete: "cascade" }),
+    lastPage: integer("last_page").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.resourceId] })],
+);
+
+export const contentReports = pgTable("content_reports", {
+  id: serial("id").primaryKey(),
+  reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  reason: text("reason").notNull(),
+  status: text("status").notNull().default("open"), // open | resolved | dismissed
+  resolutionNote: text("resolution_note"),
+  resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: now(),
+});
+
+export const notificationReads = pgTable(
+  "notification_reads",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    notifKey: text("notif_key").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.notifKey] })],
+);
+
+export const globalNotices = pgTable("global_notices", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  kind: text("kind").notNull().default("info"), // info | warn | ok | urgent
+  imageUrl: text("image_url"),
+  videoUrl: text("video_url"),
+  link: text("link"),
+  audience: text("audience").notNull().default("all"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: now(),
+});

@@ -6,6 +6,7 @@ export const STUDENT_NAV: NavGroup[] = [
     title: "یادگیری",
     items: [
       { href: "/dashboard", label: "داشبورد", icon: "dashboard", mobile: true },
+      { href: "/lessons", label: "درس‌خانه", icon: "book" },
       { href: "/notebook", label: "نکته‌نامه‌ساز", icon: "notebook", feature: "notebook" },
       { href: "/library", label: "کتابخانه", icon: "library", feature: "library", mobile: true },
       { href: "/tips", label: "نکته‌های درسی", icon: "tips", feature: "tips" },
@@ -22,8 +23,10 @@ export const STUDENT_NAV: NavGroup[] = [
     ],
   },
   {
-    title: "جامعه",
+    title: "جامعه و راهنما",
     items: [
+      { href: "/football", label: "لذت فوتبال", icon: "trophy" },
+      { href: "/help", label: "راهنما", icon: "sparkles" },
       { href: "/calendar", label: "تقویم", icon: "calendar", feature: "calendar" },
       { href: "/announcements", label: "اطلاعیه‌ها", icon: "megaphone", feature: "announcements" },
       { href: "/contests", label: "مسابقات و برنامه‌ها", icon: "flag", feature: "contests" },
@@ -38,6 +41,7 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "نمای کلی",
     items: [
       { href: "/admin", label: "داشبورد مدیریت", icon: "dashboard", mobile: true },
+      { href: "/admin/messages", label: "پیام‌رسان مدیران", icon: "message", perm: "messages" },
       { href: "/admin/reports", label: "گزارش‌ها", icon: "chart", perm: "audit" },
       { href: "/admin/assistant", label: "ChatGPT - نمره‌ساز", icon: "bot", perm: "ai", feature: "ai", mobile: true },
     ],
@@ -46,11 +50,14 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "محتوا",
     items: [
       { href: "/admin/subjects", label: "درس‌ها و استادان", icon: "book", perm: "subjects" },
+      { href: "/admin/lessons", label: "درس‌خانه", icon: "book", perm: "lessons" },
       { href: "/admin/library", label: "منابع کتابخانه", icon: "library", perm: "library", mobile: true },
       { href: "/admin/tips", label: "نکته‌های درسی", icon: "tips", perm: "subjects" },
       { href: "/admin/notebooks", label: "نکته‌نامه‌ها", icon: "notebook", perm: "notebooks" },
+      { href: "/admin/help", label: "راهنما و ویدئوها", icon: "sparkles", perm: "help" },
+      { href: "/admin/football", label: "لذت فوتبال", icon: "trophy", perm: "football" },
       { href: "/admin/assignments", label: "تکالیف", icon: "assignments", perm: "assignments" },
-      { href: "/admin/pages", label: "صفحه‌ها", icon: "file", perm: "appearance" },
+      { href: "/admin/pages", label: "صفحه‌ساز", icon: "file", perm: "appearance" },
     ],
   },
   {
