@@ -7,6 +7,10 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (!("IntersectionObserver" in window)) {
+      el.classList.add("reveal-in");
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -16,10 +20,14 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
           }
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.01, rootMargin: "80px 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+    const fallback = setTimeout(() => el.classList.add("reveal-in"), 900);
+    return () => {
+      io.disconnect();
+      clearTimeout(fallback);
+    };
   }, []);
   return (
     <div ref={ref} className={`reveal ${className}`} style={{ "--reveal-delay": `${delay}s` } as React.CSSProperties}>
@@ -33,26 +41,35 @@ export function CountUp({ value, className }: { value: number; className?: strin
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const show = (n: number) => { el.textContent = fa(Math.round(n).toLocaleString("en-US")); };
+    const show = (n: number) => {
+      el.textContent = fa(Math.round(n).toLocaleString("en-US"));
+    };
     if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show(value);
       return;
     }
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      const dur = 1100;
-      const t0 = performance.now();
-      const tick = (t: number) => {
-        const p = Math.min(1, (t - t0) / dur);
-        const eased = 1 - Math.pow(1 - p, 3);
-        show(value * eased);
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.4 });
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        const dur = 1100;
+        const t0 = performance.now();
+        const tick = (t: number) => {
+          const p = Math.min(1, (t - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          show(value * eased);
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, [value]);
-  return <span ref={ref} className={className}>{fa(0)}</span>;
+  return (
+    <span ref={ref} className={className}>
+      {fa(0)}
+    </span>
+  );
 }

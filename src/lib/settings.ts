@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { features, settings } from "@/db/schema";
+import { settings, subjects } from "@/db/schema";
 
 export type HomeSection = { key: string; title: string; visible: boolean };
 
@@ -28,29 +28,97 @@ export const SITE_DEFAULTS = {
   heroText: "نکته‌نامه، آزمون آنلاین، تکلیف و منابع درسی پایه نهم در یک‌جا؛ با دستیار هوشمند و رتبه‌بندی منصفانه.",
 };
 
-const TTL_MS = 30_000;
-const settingsCache = new Map<string, { value: unknown; expires: number }>();
-let disabledFeaturesCache: { keys: string[]; expires: number } | null = null;
+const TTL_MS = 60_000;
+
+type SiteState = {
+  settingsMap: Map<string, unknown>;
+  disabledFeatures: string[];
+  expires: number;
+};
+
+let siteStateCache: SiteState | null = null;
+let siteStatePromise: Promise<SiteState> | null = null;
+
+type SubjectRow = typeof subjects.$inferSelect;
+let subjectsCache: { rows: SubjectRow[]; expires: number } | null = null;
+let subjectsPromise: Promise<SubjectRow[]> | null = null;
+
+async function loadSiteState(): Promise<SiteState> {
+  const now = Date.now();
+  if (siteStateCache && siteStateCache.expires > now) {
+    return siteStateCache;
+  }
+  if (siteStatePromise) return siteStatePromise;
+
+  siteStatePromise = (async () => {
+    const res = await db.execute<{
+      settings: { key: string; value: unknown }[] | null;
+      disabled_features: string[] | null;
+    }>(sql`
+      SELECT
+        (SELECT coalesce(json_agg(json_build_object('key', key, 'value', value)), '[]'::json) FROM settings) AS settings,
+        (SELECT coalesce(json_agg(key), '[]'::json) FROM features WHERE enabled = false) AS disabled_features
+    `);
+    const row = res.rows[0];
+    const map = new Map<string, unknown>();
+    for (const s of row?.settings ?? []) {
+      map.set(s.key, s.value);
+    }
+    const state: SiteState = {
+      settingsMap: map,
+      disabledFeatures: Array.isArray(row?.disabled_features) ? row.disabled_features : [],
+      expires: Date.now() + TTL_MS,
+    };
+    siteStateCache = state;
+    return state;
+  })().finally(() => {
+    siteStatePromise = null;
+  });
+
+  return siteStatePromise;
+}
+
+let homeEpoch = 0;
+
+export function getHomeCacheEpoch() {
+  return homeEpoch;
+}
+
+export function invalidatePublicHomeCache() {
+  homeEpoch++;
+}
 
 export function invalidateFeaturesCache() {
-  disabledFeaturesCache = null;
+  if (siteStateCache) {
+    siteStateCache.expires = 0;
+  }
+  homeEpoch++;
+}
+
+export function hasSchemaMarker(marker: string): boolean {
+  if (!siteStateCache || siteStateCache.expires <= Date.now()) return false;
+  return siteStateCache.settingsMap.get(marker) === true;
+}
+
+export function markSchemaInCache(marker: string) {
+  if (siteStateCache) {
+    siteStateCache.settingsMap.set(marker, true);
+  }
 }
 
 export const getSetting = cache(async <T>(key: string, fallback: T): Promise<T> => {
-  const now = Date.now();
-  const hit = settingsCache.get(key);
-  if (hit && hit.expires > now) {
-    return (hit.value === undefined ? fallback : hit.value) as T;
-  }
-  const [row] = await db.select().from(settings).where(eq(settings.key, key));
-  const val = row ? (row.value as T) : undefined;
-  settingsCache.set(key, { value: val, expires: now + TTL_MS });
+  const state = await loadSiteState();
+  if (!state.settingsMap.has(key)) return fallback;
+  const val = state.settingsMap.get(key) as T | undefined;
   return val === undefined ? fallback : val;
 });
 
 export async function setSetting(key: string, value: unknown) {
   await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
-  settingsCache.set(key, { value, expires: Date.now() + TTL_MS });
+  if (siteStateCache) {
+    siteStateCache.settingsMap.set(key, value);
+    siteStateCache.expires = Date.now() + TTL_MS;
+  }
 }
 
 export const getSite = cache(async () => {
@@ -71,15 +139,36 @@ export const getHomeSections = cache(async () => {
 });
 
 export const getDisabledFeatures = cache(async () => {
-  const now = Date.now();
-  if (disabledFeaturesCache && disabledFeaturesCache.expires > now) {
-    return new Set(disabledFeaturesCache.keys);
-  }
-  const rows = await db.select().from(features);
-  const keys = rows.filter((r) => !r.enabled).map((r) => r.key);
-  disabledFeaturesCache = { keys, expires: now + TTL_MS };
-  return new Set(keys);
+  const state = await loadSiteState();
+  return new Set(state.disabledFeatures);
 });
+
+export const getActiveSubjects = cache(async (): Promise<SubjectRow[]> => {
+  const now = Date.now();
+  if (subjectsCache && subjectsCache.expires > now) {
+    return subjectsCache.rows;
+  }
+  if (subjectsPromise) return subjectsPromise;
+
+  subjectsPromise = db
+    .select()
+    .from(subjects)
+    .where(eq(subjects.active, true))
+    .orderBy(asc(subjects.sortOrder))
+    .then((rows) => {
+      subjectsCache = { rows, expires: Date.now() + TTL_MS };
+      return rows;
+    })
+    .finally(() => {
+      subjectsPromise = null;
+    });
+
+  return subjectsPromise;
+});
+
+export function invalidateSubjectsCache() {
+  subjectsCache = null;
+}
 
 export type ServicesConfig = {
   openaiApiKey?: string;

@@ -5,7 +5,7 @@ export function Ambient() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || !matchMedia("(hover: hover)").matches) return;
+    if (!el || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let raf = 0;
     const move = (e: PointerEvent) => {
       cancelAnimationFrame(raf);

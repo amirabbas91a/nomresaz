@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Loader2, Lock, Mail, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const reg = mode === "register";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -43,14 +44,30 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <label className="label" htmlFor="email">ایمیل</label>
         <div className="relative">
           <Mail size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input id="email" name="email" type="email" dir="ltr" className="input ltr !ps-10 !pe-3 text-left" autoComplete="email" placeholder="example@domain.com" required />
+          <input id="email" name="email" type="email" dir="ltr" className="input ltr !pl-10 !pr-3 text-left" autoComplete="email" placeholder="example@domain.com" required />
         </div>
       </div>
       <div>
         <label className="label" htmlFor="password">رمز عبور</label>
         <div className="relative">
           <Lock size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input id="password" name="password" type="password" dir="ltr" className="input ltr !ps-10 !pe-3 text-left" autoComplete={reg ? "new-password" : "current-password"} required />
+          <input
+            id="password"
+            name="password"
+            type={showPw ? "text" : "password"}
+            dir="ltr"
+            className="input ltr !pl-10 !pr-10 text-left"
+            autoComplete={reg ? "new-password" : "current-password"}
+            required
+          />
+          <button
+            type="button"
+            className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-faint hover:text-ink"
+            onClick={() => setShowPw((v) => !v)}
+            aria-label={showPw ? "پنهان‌کردن رمز عبور" : "نمایش رمز عبور"}
+          >
+            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
         {reg && <p className="hint m-0 mt-1">حداقل ۸ نویسه، ترکیبی از حرف و عدد.</p>}
       </div>

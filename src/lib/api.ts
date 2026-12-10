@@ -1,8 +1,5 @@
 import "server-only";
 import { ZodError } from "zod";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { features } from "@/db/schema";
 import { getCurrentUser, hasPerm, type SessionUser } from "./auth";
 import { logAudit } from "./audit";
 import { getDisabledFeatures } from "./settings";
@@ -19,6 +16,11 @@ export class HttpError extends Error {
 const buckets = new Map<string, { n: number; reset: number }>();
 export function rateLimit(key: string, limit: number, windowMs: number) {
   const t = Date.now();
+  if (buckets.size > 500) {
+    for (const [k, v] of buckets) {
+      if (v.reset < t) buckets.delete(k);
+    }
+  }
   const b = buckets.get(key);
   if (!b || b.reset < t) {
     buckets.set(key, { n: 1, reset: t + windowMs });
@@ -45,8 +47,7 @@ function checkOrigin(req: Request) {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function handler<C = any>(fn: (req: Request, ctx: C) => Promise<unknown>) {
+export function handler<C = unknown>(fn: (req: Request, ctx: C) => Promise<unknown>) {
   return async (req: Request, ctx: C): Promise<Response> => {
     try {
       checkOrigin(req);

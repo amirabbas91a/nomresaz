@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { Award, CalendarClock, CheckCircle2, GraduationCap, Star, Trophy } from "lucide-react";
 import { db } from "@/db";
-import { ads, announcements, assignmentDone, assignments, examAttempts, exams, pointEvents, subjects, userBadges } from "@/db/schema";
+import { ads, announcements, assignmentDone, assignments, exams, pointEvents, subjects, userBadges } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getDisabledFeatures } from "@/lib/settings";
 import { fa, formatJalali } from "@/lib/jalali";
 import { BADGES } from "@/lib/points";
@@ -12,18 +13,24 @@ import { Empty, PageHeader, SectionTitle, StatCard } from "@/components/ui";
 export const metadata = { title: "داشبورد" };
 
 export default async function Dashboard() {
+  await ensureUpgradedSchema();
   const [user, off] = await Promise.all([requireUser(), getDisabledFeatures()]);
   const now = new Date();
+  const isStaff = user.permissions.length > 0;
   const done = db.select({ id: assignmentDone.assignmentId }).from(assignmentDone).where(eq(assignmentDone.userId, user.id));
 
-  const [[pts], [higher], [exCount], badges, todo, openExams, news, adRows] = await Promise.all([
-    db.select({ s: sql<number>`coalesce(sum(${pointEvents.points}),0)::int` }).from(pointEvents).where(eq(pointEvents.userId, user.id)),
+  const [statsRes, badges, todo, openExams, news, adRows] = await Promise.all([
     db
-      .execute<{ n: number }>(
-        sql`select count(*)::int as n from (select user_id, sum(points) s from point_events group by user_id having sum(points) > coalesce((select sum(points) from point_events where user_id = ${user.id}), 0)) t`,
-      )
-      .then((r) => r.rows),
-    db.select({ n: count() }).from(examAttempts).where(and(eq(examAttempts.userId, user.id), sql`${examAttempts.status} in ('submitted','graded')`)),
+      .execute<{ pts: number; higher: number; ex_count: number }>(sql`
+        SELECT
+          coalesce((SELECT sum(${pointEvents.points}) FROM ${pointEvents} WHERE ${pointEvents.userId} = ${user.id}), 0)::int AS pts,
+          (SELECT count(*)::int FROM (
+            SELECT user_id, sum(points) s FROM point_events GROUP BY user_id
+            HAVING sum(points) > coalesce((SELECT sum(points) FROM point_events WHERE user_id = ${user.id}), 0)
+          ) t) AS higher,
+          (SELECT count(*)::int FROM exam_attempts WHERE user_id = ${user.id} AND status IN ('submitted', 'graded')) AS ex_count
+      `)
+      .then((r) => r.rows[0] ?? { pts: 0, higher: 0, ex_count: 0 }),
     db.select().from(userBadges).where(eq(userBadges.userId, user.id)),
     off.has("assignments")
       ? Promise.resolve([])
@@ -44,7 +51,20 @@ export default async function Dashboard() {
           .limit(3),
     off.has("announcements")
       ? Promise.resolve([])
-      : db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.pinned), desc(announcements.createdAt)).limit(3),
+      : db
+          .select()
+          .from(announcements)
+          .where(
+            and(
+              eq(announcements.status, "published"),
+              eq(announcements.active, true),
+              or(isNull(announcements.startsAt), lte(announcements.startsAt, now)),
+              or(isNull(announcements.endsAt), gte(announcements.endsAt, now)),
+              isStaff ? undefined : or(eq(announcements.audience, "all"), eq(announcements.audience, "students")),
+            ),
+          )
+          .orderBy(desc(announcements.pinned), desc(announcements.createdAt))
+          .limit(3),
     off.has("ads")
       ? Promise.resolve([])
       : db
@@ -57,10 +77,10 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title={`سلام ${user.name.split(" ")[0]} 👋`} subtitle="خلاصه‌ی پیشرفت و کارهای امروز تو" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="امتیاز کل" value={pts.s} icon={<Star size={20} />} tone="warn" />
-        <StatCard label="رتبه" value={pts.s > 0 ? `${fa(Number(higher?.n ?? 0) + 1)}` : "—"} hint={pts.s > 0 ? "بین همه دانش‌آموزان" : "هنوز امتیازی ثبت نشده"} icon={<Trophy size={20} />} />
-        <StatCard label="آزمون‌های انجام‌شده" value={exCount.n} icon={<GraduationCap size={20} />} tone="teal" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatCard label="امتیاز کل" value={statsRes.pts} icon={<Star size={20} />} tone="warn" />
+        <StatCard label="رتبه" value={statsRes.pts > 0 ? `${fa(Number(statsRes.higher) + 1)}` : "—"} hint={statsRes.pts > 0 ? "بین همه دانش‌آموزان" : "هنوز امتیازی ثبت نشده"} icon={<Trophy size={20} />} />
+        <StatCard label="آزمون‌های انجام‌شده" value={statsRes.ex_count} icon={<GraduationCap size={20} />} tone="teal" />
         <StatCard label="نشان‌ها" value={badges.length} icon={<Award size={20} />} tone="ok" />
       </div>
 
@@ -69,8 +89,8 @@ export default async function Dashboard() {
           <SectionTitle right={<Link href="/assignments" className="text-sm font-bold text-brand">همه تکالیف</Link>}>تکالیف پیش‌رو</SectionTitle>
           {todo.length === 0 ? <Empty title="تکلیف باز نداری" text="وقتی تکلیف جدیدی ثبت شود اینجا می‌بینی." /> : (
             <div className="grid gap-3">{todo.map(({ a, sub }) => (
-              <Link key={a.id} href="/assignments" className="glass card-hover flex items-center gap-4 p-4">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--warn-bg)] text-warn"><CalendarClock size={21} /></span>
+              <Link key={a.id} href="/assignments" className="glass card-hover flex items-center gap-3.5 p-4 sm:gap-4">
+                <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[var(--warn-bg)] text-warn"><CalendarClock size={21} /></span>
                 <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{a.title}</div><div className="text-xs text-muted">{sub ?? "عمومی"} · مهلت {formatJalali(a.dueDate, true)}</div></div>
               </Link>
             ))}</div>
@@ -89,7 +109,7 @@ export default async function Dashboard() {
           <section>
             <SectionTitle>نشان‌های من</SectionTitle>
             {badges.length === 0 ? <Empty title="هنوز نشانی نگرفته‌ای" text="با شرکت در آزمون و فعالیت‌ها نشان می‌گیری." /> : (
-              <div className="glass grid gap-2 p-4">{badges.map((b) => { const d = BADGES.find((x) => x.key === b.badgeKey); return <div key={b.badgeKey} className="flex items-center gap-3"><CheckCircle2 size={18} className="text-ok" /><div><div className="text-sm font-bold">{d?.name ?? b.badgeKey}</div><div className="text-xs text-muted">{d?.description}</div></div></div>; })}</div>
+              <div className="glass grid gap-2 p-4">{badges.map((b) => { const d = BADGES.find((x) => x.key === b.badgeKey); return <div key={b.badgeKey} className="flex items-center gap-3"><CheckCircle2 size={18} className="flex-none text-ok" /><div><div className="text-sm font-bold">{d?.name ?? b.badgeKey}</div><div className="text-xs text-muted">{d?.description}</div></div></div>; })}</div>
             )}
           </section>
           {news.length > 0 && (

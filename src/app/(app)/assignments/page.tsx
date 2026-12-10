@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { and, asc, desc, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, or } from "drizzle-orm";
 import { Download, Paperclip } from "lucide-react";
 import { db } from "@/db";
 import { assignmentDone, assignments, subjects } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { gate } from "@/lib/gate";
 import { formatJalali } from "@/lib/jalali";
+import { getActiveSubjects } from "@/lib/settings";
 import { DoneToggle } from "@/components/DoneToggle";
 import { Empty, PageHeader } from "@/components/ui";
 
@@ -40,14 +41,13 @@ export default async function Assignments({ searchParams }: { searchParams: Prom
       .where(and(...conds))
       .orderBy(tab === "history" ? desc(assignments.dueDate) : asc(assignments.dueDate))
       .limit(100),
-    db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder)),
+    getActiveSubjects(),
   ]);
-  void lte;
   return (
     <>
       <PageHeader title="تکالیف" subtitle="مهلت‌ها را از دست نده؛ انجام‌شده‌ها را علامت بزن" />
-      <div className="mb-4 flex flex-wrap gap-2">{TABS.map(([k, l]) => <Link prefetch={false} key={k} href={`/assignments?tab=${k}${sp.subject ? `&subject=${sp.subject}` : ""}`} className="chip" aria-pressed={tab === k}>{l}</Link>)}</div>
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="chip-row mb-3">{TABS.map(([k, l]) => <Link prefetch={false} key={k} href={`/assignments?tab=${k}${sp.subject ? `&subject=${sp.subject}` : ""}`} className="chip" aria-pressed={tab === k}>{l}</Link>)}</div>
+      <div className="chip-row mb-6">
         <Link prefetch={false} href={`/assignments?tab=${tab}`} className="chip" aria-pressed={!sp.subject}>همه درس‌ها</Link>
         {subs.map((s) => <Link prefetch={false} key={s.id} href={`/assignments?tab=${tab}&subject=${s.id}`} className="chip" aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
       </div>

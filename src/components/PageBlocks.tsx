@@ -12,7 +12,15 @@ export function PageBlocks({ blocks }: { blocks: PageBlock[] }) {
           case "text":
             return <section key={b.id} className="glass-solid p-6">{b.title && <h2 className="mt-0 font-extrabold">{b.title}</h2>}<p className="m-0 whitespace-pre-line leading-8">{b.text}</p></section>;
           case "image":
-            return <figure key={b.id} className="glass m-0 overflow-hidden">{b.imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={b.imageUrl} alt={b.title ?? ""} loading="lazy" className="w-full object-cover" />}{b.text && <figcaption className="p-3 text-center text-sm text-muted">{b.text}</figcaption>}</figure>;
+            return (
+              <figure key={b.id} className="glass m-0 overflow-hidden">
+                {b.imageUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={b.imageUrl} alt={b.title ?? ""} loading="lazy" className="w-full object-cover" />
+                )}
+                {b.text && <figcaption className="p-3 text-center text-sm text-muted">{b.text}</figcaption>}
+              </figure>
+            );
           case "list":
             return <section key={b.id} className="glass-solid p-6">{b.title && <h2 className="mt-0 font-extrabold">{b.title}</h2>}<ul className="m-0 grid gap-2 ps-5">{b.items?.map((it, i) => <li key={i}>{it}</li>)}</ul></section>;
           case "cta":

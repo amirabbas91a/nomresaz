@@ -1,12 +1,14 @@
 import { asc, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { subjects } from "@/db/schema";
-import { handler, needPerm, readJson } from "@/lib/api";
+import { handler, HttpError, needPerm, readJson } from "@/lib/api";
 import { getEntity, parseEntityInput, TABLES } from "@/lib/entity-server";
 import { logAudit } from "@/lib/audit";
-import { HttpError } from "@/lib/api";
+import { invalidatePublicHomeCache, invalidateSubjectsCache } from "@/lib/settings";
 
 type Ctx = { params: Promise<{ entity: string }> };
+
+const HOME_ENTITIES = new Set(["assignments", "announcements", "events", "contests", "programs", "ads", "library"]);
 
 export const GET = handler<Ctx>(async (_req, ctx) => {
   const { entity } = await ctx.params;
@@ -27,7 +29,9 @@ export const POST = handler<Ctx>(async (req, ctx) => {
   const t = TABLES[entity];
   if (entity === "library") data.publisherId = user.id;
   if (entity === "assignments" || entity === "contests") if ("createdBy" in t) data.createdBy = user.id;
-  const [row] = (await db.insert(t).values(data).returning()) as Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
-  await logAudit({ user, action: `${entity}.create`, entity, entityId: row.id });
+  const [row] = (await db.insert(t).values(data).returning()) as Record<string, unknown>[];
+  if (entity === "subjects") invalidateSubjectsCache();
+  if (HOME_ENTITIES.has(entity)) invalidatePublicHomeCache();
+  await logAudit({ user, action: `${entity}.create`, entity, entityId: String(row.id) });
   return { row };
 });

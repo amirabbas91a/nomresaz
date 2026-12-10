@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { BookOpen, Clock, Search } from "lucide-react";
 import { db } from "@/db";
 import { lessons, subjects } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { fa } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
+import { getActiveSubjects } from "@/lib/settings";
 import { Empty, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "درس‌خانه" };
@@ -22,7 +23,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
   }
 
   const [subs, rows] = await Promise.all([
-    db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder)),
+    getActiveSubjects(),
     db
       .select({ l: lessons, sub: subjects.name })
       .from(lessons)
@@ -44,7 +45,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
         <button className="btn btn-primary">جست‌وجو</button>
       </form>
 
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="chip-row mb-6">
         <Link prefetch={false} href="/lessons" className="chip" aria-pressed={!sp.subject}>همه درس‌ها</Link>
         {subs.map((s) => (
           <Link prefetch={false} key={s.id} href={`/lessons?subject=${s.id}`} className="chip" aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>

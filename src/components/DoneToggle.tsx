@@ -11,8 +11,13 @@ export function DoneToggle({ id, done }: { id: number; done: boolean }) {
   async function toggle() {
     const next = !on;
     setOn(next);
-    const r = await fetch(`/api/assignments/${id}/done`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: next }) });
-    if (!r.ok) { setOn(!next); toast("error", "ثبت وضعیت ناموفق بود."); } else router.refresh();
+    try {
+      const r = await fetch(`/api/assignments/${id}/done`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: next }) });
+      if (!r.ok) { setOn(!next); toast("error", "ثبت وضعیت ناموفق بود."); } else router.refresh();
+    } catch {
+      setOn(!next);
+      toast("error", "خطا در برقراری ارتباط.");
+    }
   }
   return (
     <button onClick={toggle} role="switch" aria-checked={on} className={`btn btn-sm ${on ? "btn-primary" : ""}`}>

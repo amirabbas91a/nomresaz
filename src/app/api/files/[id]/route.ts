@@ -1,6 +1,6 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assignments, fileChunks, files, fileUploads, helpGuides, notebooks, resources } from "@/db/schema";
+import { fileChunks, files, fileUploads, resources } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { HttpError, handler } from "@/lib/api";
 import { ensureUpgradedSchema } from "@/lib/migrate";
@@ -13,7 +13,18 @@ export const GET = handler<Ctx>(async (req, ctx) => {
   await ensureUpgradedSchema();
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "یافت نشد.");
-  const [f] = await db.select().from(files).where(eq(files.id, id));
+  const [f] = await db
+    .select({
+      id: files.id,
+      name: files.name,
+      mime: files.mime,
+      size: files.size,
+      isPublic: files.isPublic,
+      ownerId: files.ownerId,
+      telegramFileId: files.telegramFileId,
+    })
+    .from(files)
+    .where(eq(files.id, id));
   if (!f) throw new HttpError(404, "یافت نشد.");
 
   if (!f.isPublic) {
@@ -21,15 +32,16 @@ export const GET = handler<Ctx>(async (req, ctx) => {
     if (!user) throw new HttpError(401, "برای دسترسی وارد شوید.");
     let allowed = user.permissions.length > 0 || f.ownerId === user.id;
     if (!allowed) {
-      const [r] = await db.select({ id: resources.id }).from(resources).where(and(eq(resources.fileId, id), eq(resources.status, "published"))).limit(1);
-      const [a] = await db.select({ id: assignments.id }).from(assignments).where(and(eq(assignments.fileId, id), eq(assignments.status, "active"))).limit(1);
-      const [n] = await db.select({ id: notebooks.id }).from(notebooks).where(and(eq(notebooks.docxFileId, id), eq(notebooks.status, "published"))).limit(1);
-      const [h] = await db
-        .select({ id: helpGuides.id })
-        .from(helpGuides)
-        .where(and(eq(helpGuides.videoFileId, id), eq(helpGuides.status, "published"), or(eq(helpGuides.visibility, "public"), eq(helpGuides.visibility, "auth"))))
-        .limit(1);
-      allowed = !!(r || a || n || h);
+      const authCheck = await db.execute<{ ok: boolean }>(sql`
+        SELECT (
+          EXISTS(SELECT 1 FROM resources WHERE file_id = ${id} AND status = 'published')
+          OR EXISTS(SELECT 1 FROM assignments WHERE file_id = ${id} AND status = 'active')
+          OR EXISTS(SELECT 1 FROM notebooks WHERE docx_file_id = ${id} AND status = 'published')
+          OR EXISTS(SELECT 1 FROM lessons WHERE file_id = ${id} AND status = 'published')
+          OR EXISTS(SELECT 1 FROM help_guides WHERE video_file_id = ${id} AND status = 'published' AND visibility IN ('public', 'auth'))
+        ) AS ok
+      `);
+      allowed = !!authCheck.rows[0]?.ok;
     }
     if (!allowed) throw new HttpError(403, "دسترسی به این فایل مجاز نیست.");
   }
@@ -37,7 +49,7 @@ export const GET = handler<Ctx>(async (req, ctx) => {
   const url = new URL(req.url);
   const download = url.searchParams.get("dl") === "1";
   if (download) {
-    await db.update(resources).set({ downloads: sql`${resources.downloads} + 1` }).where(or(eq(resources.fileId, id)));
+    await db.update(resources).set({ downloads: sql`${resources.downloads} + 1` }).where(eq(resources.fileId, id));
   }
   const inline = !download && (f.mime.startsWith("image/") || f.mime === "application/pdf" || f.mime.startsWith("audio/") || f.mime.startsWith("video/"));
 
@@ -46,7 +58,7 @@ export const GET = handler<Ctx>(async (req, ctx) => {
     "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
     "X-Content-Type-Options": "nosniff",
     "Accept-Ranges": "bytes",
-    "Cache-Control": f.isPublic ? "public, max-age=3600" : "private, max-age=0",
+    "Cache-Control": f.isPublic ? "public, max-age=31536000, immutable" : "private, max-age=3600",
   };
 
   // Chunk-backed streaming (supports HTTP 206 Range for video seeking & large PDFs)
@@ -78,7 +90,6 @@ export const GET = handler<Ctx>(async (req, ctx) => {
     const firstIdx = Math.floor(start / chunkSize);
     const lastIdx = Math.floor(end / chunkSize);
 
-    // If small or single range, stream chunks sequentially via ReadableStream
     const stream = new ReadableStream({
       async start(controller) {
         try {
@@ -122,31 +133,32 @@ export const GET = handler<Ctx>(async (req, ctx) => {
       return new Response(tgRes.body, { headers: { ...baseHeaders, "Content-Length": String(f.size) } });
     } catch (err) {
       console.error("Failed to stream from Telegram:", err);
-      if (!f.data) throw new HttpError(500, "خطا در دریافت فایل از تلگرام.");
     }
   }
 
-  if (!f.data) throw new HttpError(404, "محتوای فایل موجود نیست.");
+  const [blobRow] = await db.select({ data: files.data }).from(files).where(eq(files.id, id));
+  const data = blobRow?.data;
+  if (!data) throw new HttpError(404, "محتوای فایل موجود نیست.");
 
   const rangeHeader = req.headers.get("range");
   if (rangeHeader) {
     const m = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
     if (m) {
       const start = Number(m[1]);
-      const end = m[2] ? Math.min(Number(m[2]), f.data.length - 1) : f.data.length - 1;
-      if (start >= f.data.length || start > end) {
-        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${f.data.length}` } });
+      const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+      if (start >= data.length || start > end) {
+        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${data.length}` } });
       }
-      return new Response(new Uint8Array(f.data.subarray(start, end + 1)), {
+      return new Response(new Uint8Array(data.subarray(start, end + 1)), {
         status: 206,
         headers: {
           ...baseHeaders,
           "Content-Length": String(end - start + 1),
-          "Content-Range": `bytes ${start}-${end}/${f.data.length}`,
+          "Content-Range": `bytes ${start}-${end}/${data.length}`,
         },
       });
     }
   }
 
-  return new Response(new Uint8Array(f.data), { headers: { ...baseHeaders, "Content-Length": String(f.size) } });
+  return new Response(new Uint8Array(data), { headers: { ...baseHeaders, "Content-Length": String(f.size) } });
 });

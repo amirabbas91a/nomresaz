@@ -16,10 +16,16 @@ export function AppearanceForm({ site, sections: init, baleUrl }: { site: { site
   const move = (i: number, d: number) => setSecs((a) => { const b = [...a]; const j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j], b[i]]; return b; });
   async function save() {
     setBusy(true);
-    const r = await fetch("/api/admin/appearance", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site: s, baleUrl: bale, sections: secs }) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "ذخیره شد."); router.refresh();
+    try {
+      const r = await fetch("/api/admin/appearance", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site: s, baleUrl: bale, sections: secs }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "ذخیره شد."); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="grid gap-6 lg:grid-cols-2">

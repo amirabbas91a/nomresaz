@@ -14,13 +14,18 @@ export function ActionButton({
   async function run() {
     if (confirmText && !window.confirm(confirmText)) return;
     setBusy(true);
-    const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) return toast("error", j.error ?? "عملیات ناموفق بود");
-    if (successText) toast("ok", successText);
-    if (redirectTo) router.push(redirectTo.replace("{id}", String(j.id ?? j.attemptId ?? "")));
-    router.refresh();
+    try {
+      const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "عملیات ناموفق بود");
+      if (successText) toast("ok", successText);
+      if (redirectTo) router.push(redirectTo.replace("{id}", String(j.id ?? j.attemptId ?? "")));
+      router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط با سرور");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <button className={className} onClick={run} disabled={busy}>

@@ -9,7 +9,7 @@ import { sendDocumentToBale, sendToBale } from "@/lib/bale";
 import { buildNotebookDocx } from "@/lib/docx";
 import { formatJalali } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
-import { getSite } from "@/lib/settings";
+import { getSite, invalidatePublicHomeCache } from "@/lib/settings";
 
 const schema = z.object({
   action: z.enum(["request", "withdraw", "publish_direct", "approve", "reject", "unpublish", "send_bale"]),
@@ -78,6 +78,7 @@ export const POST = handler<{ params: Promise<{ id: string }> }>(async (req, ctx
     if (nb.userId !== user.id || !hasPerm(user, "notebooks")) throw new HttpError(403, "شما مجوز انتشار مستقیم ندارید؛ از «درخواست انتشار» استفاده کنید.");
     if (!nb.content.trim()) throw new HttpError(400, "ابتدا متن نکته‌نامه را تکمیل کنید.");
     await db.update(notebooks).set({ status: "published", publishedAt: new Date(), statusNote: null }).where(eq(notebooks.id, id));
+    invalidatePublicHomeCache();
     await logAudit({ user, action: "notebooks.publish_direct", entity: "notebooks", entityId: id });
     return { ok: true };
   }
@@ -100,6 +101,7 @@ export const POST = handler<{ params: Promise<{ id: string }> }>(async (req, ctx
 
   if (b.action === "unpublish") {
     await db.update(notebooks).set({ status: "draft", statusNote: null }).where(eq(notebooks.id, id));
+    invalidatePublicHomeCache();
     await logAudit({ user, action: "notebooks.unpublish", entity: "notebooks", entityId: id });
     return { ok: true };
   }
@@ -113,6 +115,7 @@ export const POST = handler<{ params: Promise<{ id: string }> }>(async (req, ctx
 
   const moved = await db.update(notebooks).set({ status: "published", publishedAt: new Date(), statusNote: null }).where(and(eq(notebooks.id, id), eq(notebooks.status, "pending"))).returning({ id: notebooks.id });
   if (!moved.length) throw new HttpError(409, "انتشار تکراری.");
+  invalidatePublicHomeCache();
   let baleMsg: string | undefined;
   if (b.bale && !nb.baleSentAt) {
     const r = await dispatchToBale(nb, { attachDocx: true });

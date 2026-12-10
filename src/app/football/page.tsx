@@ -62,7 +62,7 @@ export default async function FootballPage({ searchParams }: { searchParams: Pro
       </section>
 
       {/* Filter Chips */}
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="chip-row mb-6">
         {Object.entries(KINDS).map(([k, l]) => (
           <Link prefetch={false} key={k} href={k === "all" ? "/football" : `/football?kind=${k}`} className="chip" aria-pressed={kind === k}>{l}</Link>
         ))}

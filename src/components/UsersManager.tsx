@@ -23,26 +23,47 @@ export function UsersManager({ users, roles, perms, me, isOwner }: { users: U[];
   async function apply() {
     if (!change) return;
     setBusy(true);
-    const r = await fetch(`/api/admin/users/${change.u.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roleKey: change.roleKey, active: change.active, password: pw }) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "تغییر اعمال و ثبت شد."); setChange(null); setPw(""); router.refresh();
+    try {
+      const r = await fetch(`/api/admin/users/${change.u.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roleKey: change.roleKey, active: change.active, password: pw }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "تغییر اعمال و ثبت شد."); setChange(null); setPw(""); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
   async function saveRole(key: string) {
-    const r = await fetch("/api/admin/roles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, permissions: rp[key] }) });
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "مجوزها ذخیره شد."); router.refresh();
+    try {
+      const r = await fetch("/api/admin/roles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, permissions: rp[key] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "مجوزها ذخیره شد."); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    }
   }
   async function addRole() {
-    const r = await fetch("/api/admin/roles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: newName, permissions: [] }) });
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    setNewName(""); toast("ok", "نقش ساخته شد."); router.refresh();
+    try {
+      const r = await fetch("/api/admin/roles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: newName, permissions: [] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      setNewName(""); toast("ok", "نقش ساخته شد."); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    }
   }
   async function delRole(key: string) {
     if (!confirm("این نقش حذف شود؟")) return;
-    const r = await fetch(`/api/admin/roles?key=${key}`, { method: "DELETE" });
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    router.refresh();
+    try {
+      const r = await fetch(`/api/admin/roles?key=${key}`, { method: "DELETE" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    }
   }
 
   return (

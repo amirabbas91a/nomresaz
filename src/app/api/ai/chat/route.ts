@@ -43,8 +43,7 @@ export const POST = handler(async (req) => {
   await db.insert(aiMessages).values({ conversationId: convId, role: "user", content: b.message });
 
   const history = await db.select().from(aiMessages).where(eq(aiMessages.conversationId, convId)).orderBy(asc(aiMessages.createdAt));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const msgs: any[] = [{ role: "system", content: SYSTEM }, ...history.slice(-20).map((m) => ({ role: m.role, content: m.content }))];
+  const msgs: Record<string, unknown>[] = [{ role: "system", content: SYSTEM }, ...history.slice(-20).map((m) => ({ role: m.role, content: m.content }))];
   const allowed = toolsFor(user);
   const tools = toOpenAiTools(user);
   const executed: { name: string; ok: boolean; summary: string }[] = [];

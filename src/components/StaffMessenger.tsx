@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { Pin, Plus, Search, Send, Trash2, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Pin, Plus, Search, Send, Trash2, Users } from "lucide-react";
 import { formatJalali } from "@/lib/jalali";
 import { useToast } from "./Toast";
 
@@ -12,6 +12,7 @@ export function StaffMessenger({ initialThreads, staffUsers, currentUserId, isOw
   const toast = useToast();
   const [threads, setThreads] = useState(initialThreads);
   const [activeId, setActiveId] = useState<string | null>(initialThreads[0]?.id ?? null);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [searchQ, setSearchQ] = useState("");
@@ -19,62 +20,87 @@ export function StaffMessenger({ initialThreads, staffUsers, currentUserId, isOw
   const [newType, setNewType] = useState<"direct" | "group" | "broadcast">("group");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [showNew, setShowNew] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
 
   const loadMessages = useCallback(async (tid: string, q = "") => {
-    const r = await fetch(`/api/admin/messages?threadId=${tid}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
-    if (r.ok) {
-      const j = await r.json();
-      setMessages(j.messages ?? []);
+    try {
+      const r = await fetch(`/api/admin/messages?threadId=${tid}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+      if (r.ok) {
+        const j = await r.json().catch(() => ({}));
+        setMessages(Array.isArray(j.messages) ? j.messages : []);
+      }
+    } catch {
+      toast("error", "خطا در بارگذاری پیام‌ها");
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (activeId) loadMessages(activeId, searchQ);
+    if (!activeId) return;
+    const t = setTimeout(() => {
+      loadMessages(activeId, searchQ);
+    }, searchQ ? 300 : 0);
+    return () => clearTimeout(t);
   }, [activeId, searchQ, loadMessages]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length]);
 
   async function createThread() {
     if (!newTitle.trim()) return toast("error", "عنوان گفت‌وگو را وارد کنید.");
-    const r = await fetch("/api/admin/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create_thread", type: newType, title: newTitle, memberIds: selectedMembers }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return toast("error", j.error ?? "خطا");
-    setThreads((t) => [j.thread, ...t]);
-    setActiveId(j.thread.id);
-    setNewTitle("");
-    setShowNew(false);
-    toast("ok", "گفت‌وگو ایجاد شد.");
+    try {
+      const r = await fetch("/api/admin/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create_thread", type: newType, title: newTitle, memberIds: selectedMembers }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      setThreads((t) => [j.thread, ...t]);
+      setActiveId(j.thread.id);
+      setMobileChatOpen(true);
+      setNewTitle("");
+      setShowNew(false);
+      toast("ok", "گفت‌وگو ایجاد شد.");
+    } catch {
+      toast("error", "خطا در ایجاد گفت‌وگو");
+    }
   }
 
   async function send() {
     if (!activeId || !text.trim()) return;
-    const r = await fetch("/api/admin/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "send", threadId: activeId, body: text }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return toast("error", j.error ?? "ارسال ناموفق بود");
-    setMessages((m) => [...m, j.message]);
-    setText("");
+    try {
+      const r = await fetch("/api/admin/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send", threadId: activeId, body: text }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "ارسال ناموفق بود");
+      setMessages((m) => [...m, j.message]);
+      setText("");
+    } catch {
+      toast("error", "خطا در ارسال پیام");
+    }
   }
 
   async function msgAction(action: "pin" | "delete", messageId: number) {
-    const r = await fetch("/api/admin/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, messageId }),
-    });
-    if (r.ok && activeId) loadMessages(activeId, searchQ);
+    try {
+      const r = await fetch("/api/admin/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, messageId }),
+      });
+      if (r.ok && activeId) loadMessages(activeId, searchQ);
+    } catch {
+      toast("error", "خطا در عملیات");
+    }
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
       {/* Thread List */}
-      <aside className="glass-solid grid content-start gap-3 p-4">
+      <aside className={`glass-solid content-start gap-3 p-4 ${mobileChatOpen ? "hidden lg:grid" : "grid"}`}>
         <div className="flex items-center justify-between">
           <span className="font-extrabold">گفت‌وگوها</span>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowNew((s) => !s)}><Plus size={15} />جدید</button>
@@ -110,7 +136,7 @@ export function StaffMessenger({ initialThreads, staffUsers, currentUserId, isOw
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveId(t.id)}
+              onClick={() => { setActiveId(t.id); setMobileChatOpen(true); }}
               className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-start text-sm font-bold transition ${
                 activeId === t.id ? "bg-[var(--brand)] text-white" : "hover:bg-[var(--glass-bg-2)]"
               }`}
@@ -123,22 +149,26 @@ export function StaffMessenger({ initialThreads, staffUsers, currentUserId, isOw
       </aside>
 
       {/* Active Chat Panel */}
-      <section className="glass-solid flex min-h-[480px] flex-col p-4">
+      <section className={`glass-solid min-h-[440px] flex-col p-3.5 sm:min-h-[480px] sm:p-4 ${mobileChatOpen ? "flex" : "hidden lg:flex"}`}>
         {!activeId ? (
           <div className="m-auto text-sm text-muted">یک گفت‌وگو را انتخاب کنید یا گفت‌وگوی جدید بسازید.</div>
         ) : (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[var(--glass-border)] pb-3">
-              <Users size={17} className="text-brand" />
-              <span className="font-extrabold">{threads.find((t) => t.id === activeId)?.title}</span>
+              <button type="button" className="btn btn-ghost btn-sm !px-2 lg:hidden" onClick={() => setMobileChatOpen(false)}>
+                <ArrowRight size={16} />
+                بازگشت
+              </button>
+              <Users size={17} className="hidden text-brand sm:inline" />
+              <span className="min-w-0 truncate font-extrabold">{threads.find((t) => t.id === activeId)?.title}</span>
               <span className="flex-1" />
-              <div className="relative">
+              <div className="relative w-full sm:w-44">
                 <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-faint" />
-                <input className="input !min-h-[34px] !w-44 !ps-8 text-xs" placeholder="جست‌وجو در پیام‌ها…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
+                <input className="input !min-h-[34px] !ps-8 text-xs" placeholder="جست‌وجو در پیام‌ها…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
               </div>
             </div>
 
-            <div className="flex-1 space-y-2.5 overflow-y-auto py-2">
+            <div className="max-h-[55dvh] flex-1 space-y-2.5 overflow-y-auto py-2">
               {messages.map((m) => {
                 const mine = m.senderId === currentUserId;
                 return (
@@ -160,17 +190,18 @@ export function StaffMessenger({ initialThreads, staffUsers, currentUserId, isOw
                   </div>
                 );
               })}
+              <div ref={endRef} />
             </div>
 
             <div className="mt-3 flex gap-2 border-t border-[var(--glass-border)] pt-3">
               <input
-                className="input flex-1"
+                className="input min-w-0 flex-1"
                 placeholder="پیام خود را بنویسید…"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               />
-              <button type="button" className="btn btn-primary" onClick={send}><Send size={16} />ارسال</button>
+              <button type="button" className="btn btn-primary flex-none" onClick={send}><Send size={16} />ارسال</button>
             </div>
           </>
         )}

@@ -11,6 +11,9 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "placement": {
+    "mode": "smart"
+  },
   "observability": {
     "enabled": true,
     "logs": {

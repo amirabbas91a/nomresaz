@@ -4,7 +4,6 @@ import { ads, announcements, assignments, contests, events, programs, resources,
 import { ENTITIES, type EntityMeta, type Field } from "./entity-meta";
 import { HttpError } from "./api";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const TABLES: Record<string, any> = {
   subjects, library: resources, tips, assignments, announcements, events, contests, programs, ads, suggestions,
 };

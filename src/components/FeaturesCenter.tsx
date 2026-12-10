@@ -14,10 +14,16 @@ export function FeaturesCenter({ features, services }: { features: F[]; services
   async function toggle(f: F) {
     if (f.enabled && !confirm(`قابلیت «${f.label}» غیرفعال شود؟ منو، صفحه و API آن بسته می‌شود (داده‌ها حذف نمی‌شوند).`)) return;
     setBusy(f.key);
-    const r = await fetch("/api/admin/features", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: f.key, enabled: !f.enabled }) });
-    setBusy(null);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "اعمال شد."); router.refresh();
+    try {
+      const r = await fetch("/api/admin/features", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: f.key, enabled: !f.enabled }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "اعمال شد."); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(null);
+    }
   }
   async function test(key: string) {
     setBusy(`t-${key}`);

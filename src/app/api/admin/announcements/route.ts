@@ -5,6 +5,7 @@ import { announcements, type AnnouncementBlock } from "@/db/schema";
 import { handler, needPerm, readJson } from "@/lib/api";
 import { logAudit } from "@/lib/audit";
 import { ensureUpgradedSchema } from "@/lib/migrate";
+import { invalidatePublicHomeCache } from "@/lib/settings";
 
 const blockSchema: z.ZodType<AnnouncementBlock> = z.object({
   id: z.string(),
@@ -72,6 +73,7 @@ export const POST = handler(async (req) => {
       status: b.status ?? "draft",
     })
     .returning();
+  invalidatePublicHomeCache();
   await logAudit({ user, action: "announcements.create", entity: "announcements", entityId: row.id });
   return { item: row };
 });

@@ -328,21 +328,22 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
     `📘 نکته‌نامه جدید: ${title}${subject ? `\n📚 درس: ${subject.name}${subject.teacher ? ` (${subject.teacher})` : ""}` : ""}${description ? `\n\n${description}` : ""}\n\n${content.slice(0, 600)}${content.length > 600 ? "…" : ""}`;
 
   return (
-    <div className="grid gap-5">
-      <nav aria-label="مراحل" className="glass flex gap-1 overflow-x-auto p-2">
+    <div className="grid gap-4 sm:gap-5">
+      <nav aria-label="مراحل" className="glass flex snap-x items-center gap-1 overflow-x-auto p-1.5 sm:p-2">
         {STEPS.map((s, i) => (
           <button
             key={s}
+            type="button"
             onClick={() => setStep(i)}
             aria-current={step === i ? "step" : undefined}
-            className={`flex flex-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${step === i ? "bg-[var(--brand)] text-white" : "text-muted hover:bg-[var(--glass-bg-2)]"}`}
+            className={`flex flex-none snap-start items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:gap-2 sm:px-3 sm:text-sm ${step === i ? "bg-[var(--brand)] text-white" : "text-muted hover:bg-[var(--glass-bg-2)]"}`}
           >
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-xs ${step === i ? "bg-white/25" : "bg-[var(--glass-bg-2)]"}`}>{fa(i + 1)}</span>
+            <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] sm:h-6 sm:w-6 sm:text-xs ${step === i ? "bg-white/25" : "bg-[var(--glass-bg-2)]"}`}>{fa(i + 1)}</span>
             {s}
           </button>
         ))}
         <span className="flex-1" />
-        <span className="flex items-center gap-2 px-2 text-xs text-muted">
+        <span className="flex flex-none items-center gap-2 px-2 text-xs text-muted">
           {readOnly ? (
             <span className="badge badge-warn">{STATUS_FA[status]} (قفل ویرایش)</span>
           ) : saveState === "saving" ? (
@@ -358,7 +359,7 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
       </nav>
 
       {step === 0 && (
-        <section className="glass-solid p-5">
+        <section className="glass-solid p-3.5 sm:p-5">
           <h2 className="mt-0 text-lg font-extrabold">منابع نکته‌نامه را وارد کنید</h2>
           <p className="mt-0 text-sm text-muted">می‌توانید چند عکس، چند ضبط صدا و متن تایپ‌شده را در یک پروژه ترکیب کنید.</p>
           <div className="mb-4 grid gap-2 sm:grid-cols-3">
@@ -636,7 +637,7 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
           )}
 
           {showOriginal && (
-            <div className="glass-2 max-h-60 overflow-y-auto p-4 text-xs leading-7">
+            <div className="glass-2 max-h-60 overflow-y-auto p-3.5 text-xs leading-7 sm:p-4">
               <div className="mb-2 font-extrabold">متن اولیه منابع:</div>
               <pre className="m-0 whitespace-pre-wrap font-[inherit]">{sources.map((s) => `【${s.name}】\n${s.text}`).join("\n\n") || "منبعی ثبت نشده"}</pre>
             </div>
@@ -657,28 +658,32 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
             <ToolBtn disabled={readOnly} onClick={redo} label="ازنو (Redo)"><Redo2 size={17} /></ToolBtn>
             <ToolBtn disabled={readOnly} onClick={() => edit(normalizeFa(content))} label="اصلاح نیم‌فاصله و نویسه‌ها"><Eraser size={17} /></ToolBtn>
             <span className="flex-1" />
-            <button className="btn btn-sm md:hidden" onClick={() => setShowPrev(!showPrev)}>{showPrev ? "ویرایش" : "پیش‌نمایش"}</button>
+            <button type="button" className="btn btn-sm md:hidden" onClick={() => setShowPrev(!showPrev)}>{showPrev ? "ویرایش" : "پیش‌نمایش"}</button>
           </div>
 
-          <div className="glass-2 flex flex-wrap items-center gap-2 p-2.5 text-sm">
-            <Sparkles size={16} className="text-brand" />
-            <span className="font-bold">دستیار هوشمند ویرایش</span>
-            <span className="hint">(بخشی از متن را انتخاب کنید تا فقط همان بخش تغییر کند)</span>
-            {[
-              ["simplify", "ساده‌تر کن"],
-              ["fix", "اصلاح غلط‌ها"],
-              ["organize", "مرتب کن"],
-              ["bullets", "تبدیل به نکات"],
-              ["title", "ساخت تیتر"],
-              ["summarize", "خلاصه کن"],
-              ["improve", "بهتر کردن جمله"],
-              ["ambiguity", "بررسی ابهام"],
-            ].map(([m, l]) => (
-              <button key={m} className="btn btn-sm" disabled={!!busy || readOnly} onClick={() => ai(m)}>
-                {busy === `ai-${m}` && <Loader2 size={14} className="spin" />}
-                {l}
-              </button>
-            ))}
+          <div className="glass-2 grid gap-2 p-2.5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles size={16} className="text-brand" />
+              <span className="font-bold">دستیار هوشمند ویرایش</span>
+              <span className="hint hidden sm:inline">(بخشی از متن را انتخاب کنید تا فقط همان بخش تغییر کند)</span>
+            </div>
+            <div className="chip-row">
+              {[
+                ["simplify", "ساده‌تر کن"],
+                ["fix", "اصلاح غلط‌ها"],
+                ["organize", "مرتب کن"],
+                ["bullets", "تبدیل به نکات"],
+                ["title", "ساخت تیتر"],
+                ["summarize", "خلاصه کن"],
+                ["improve", "بهتر کردن جمله"],
+                ["ambiguity", "بررسی ابهام"],
+              ].map(([m, l]) => (
+                <button type="button" key={m} className="chip btn-sm" disabled={!!busy || readOnly} onClick={() => ai(m)}>
+                  {busy === `ai-${m}` && <Loader2 size={14} className="me-1 spin" />}
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
 
           {aiNote && <div className="glass-solid whitespace-pre-line p-3 text-sm">{aiNote}</div>}
@@ -687,7 +692,7 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
             <textarea
               ref={taRef}
               dir="rtl"
-              className={`input min-h-[420px] font-[inherit] ${showPrev ? "hidden md:block" : ""}`}
+              className={`input min-h-[340px] font-[inherit] sm:min-h-[420px] ${showPrev ? "hidden md:block" : ""}`}
               value={content}
               readOnly={readOnly}
               onChange={(e) => edit(e.target.value, false)}
@@ -695,22 +700,22 @@ export function NotebookWorkspace({ nb, subjects, canPublishDirect = false, bale
               placeholder="متن نکته‌نامه (Markdown ساده)…"
               aria-label="ویرایشگر متن"
             />
-            <div className={`glass-solid min-h-[420px] overflow-y-auto p-5 ${showPrev ? "" : "hidden md:block"}`}>
+            <div className={`glass-solid min-h-[340px] overflow-y-auto p-3.5 sm:min-h-[420px] sm:p-5 ${showPrev ? "" : "hidden md:block"}`}>
               <MarkdownView text={content} />
             </div>
           </div>
 
           <div className="flex justify-between">
-            <button className="btn" onClick={() => setStep(2)}>قبلی</button>
-            <button className="btn btn-primary" onClick={() => setStep(4)}>مرحله بعد</button>
+            <button type="button" className="btn" onClick={() => setStep(2)}>قبلی</button>
+            <button type="button" className="btn btn-primary" onClick={() => setStep(4)}>مرحله بعد</button>
           </div>
         </section>
       )}
 
       {step === 4 && (
-        <section className="grid gap-5">
+        <section className="grid gap-4 sm:gap-5">
           {/* Word & PDF Export */}
-          <div className="glass-solid grid gap-4 p-5">
+          <div className="glass-solid grid gap-4 p-3.5 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold">وضعیت:</span>
               <span className={status === "published" ? "badge badge-ok" : status === "pending" ? "badge badge-warn" : status === "failed" ? "badge badge-danger" : "badge"}>{STATUS_FA[status]}</span>

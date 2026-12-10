@@ -14,10 +14,16 @@ export function SuggestionForm() {
     const form = e.currentTarget;
     const fd = new FormData(form);
     setBusy(true);
-    const r = await fetch("/api/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: fd.get("category"), body: fd.get("body"), anonymous: anon }) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "ارسال شد. سپاس از همراهی شما!"); form.reset(); router.refresh();
+    try {
+      const r = await fetch("/api/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: fd.get("category"), body: fd.get("body"), anonymous: anon }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "ارسال شد. سپاس از همراهی شما!"); form.reset(); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <form onSubmit={submit} className="glass-solid grid gap-4 p-5">

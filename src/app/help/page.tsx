@@ -73,7 +73,7 @@ export default async function HelpHomePage({ searchParams }: { searchParams: Pro
         <button className="btn btn-primary">جست‌وجو</button>
       </form>
 
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="chip-row mb-6">
         <Link prefetch={false} href="/help" className="chip" aria-pressed={!sp.cat}>همه دسته‌ها</Link>
         {Object.entries(CATEGORIES).map(([k, l]) => (
           <Link prefetch={false} key={k} href={`/help?cat=${k}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`} className="chip" aria-pressed={sp.cat === k}>

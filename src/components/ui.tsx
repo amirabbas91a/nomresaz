@@ -4,10 +4,10 @@ import { fa } from "@/lib/jalali";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="fade-up mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="m-0 text-2xl font-extrabold md:text-[1.7rem]">{title}</h1>
-        {subtitle && <p className="m-0 mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className="fade-up mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+      <div className="min-w-0">
+        <h1 className="m-0 text-xl font-extrabold sm:text-2xl md:text-[1.7rem]">{title}</h1>
+        {subtitle && <p className="m-0 mt-1 text-xs text-muted sm:text-sm">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -18,18 +18,18 @@ export function StatCard({ label, value, hint, icon, tone = "brand" }: { label: 
   const color = { brand: "var(--brand)", teal: "var(--teal)", warn: "var(--warn)", ok: "var(--ok)" }[tone];
   const numeric = typeof value === "number";
   return (
-    <div className="glass card-hover fade-up relative overflow-hidden p-5">
+    <div className="glass card-hover fade-up relative overflow-hidden p-3.5 sm:p-5">
       <span className="stat-glow" aria-hidden />
-      <div className="flex items-start justify-between">
-        <div className="text-sm font-semibold text-muted">{label}</div>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 text-xs font-semibold text-muted sm:text-sm">{label}</div>
         {icon && (
-          <span className="grid h-10 w-10 place-items-center rounded-2xl" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-2xl sm:h-10 sm:w-10" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
             {icon}
           </span>
         )}
       </div>
-      <div className="stat-value mt-2 text-3xl font-extrabold">{numeric ? fa(value.toLocaleString("en-US")) : value}</div>
-      {hint && <div className="mt-1 text-xs text-faint">{hint}</div>}
+      <div className="stat-value mt-2 text-2xl font-extrabold sm:text-3xl">{numeric ? fa(value.toLocaleString("en-US")) : value}</div>
+      {hint && <div className="mt-1 truncate text-xs text-faint">{hint}</div>}
     </div>
   );
 }

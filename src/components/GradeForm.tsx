@@ -16,12 +16,18 @@ export function GradeForm({ attemptId, student, items }: { attemptId: number; st
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
-    const scores: Record<string, number> = {};
-    for (const i of items) if (vals[i.id] !== "") scores[i.id] = Math.min(i.marks, Math.max(0, Number(vals[i.id])));
-    const r = await fetch(`/api/attempts/${attemptId}/grade`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scores }) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "نمره ثبت شد."); setOpen(false); router.refresh();
+    try {
+      const scores: Record<string, number> = {};
+      for (const i of items) if (vals[i.id] !== "") scores[i.id] = Math.min(i.marks, Math.max(0, Number(vals[i.id])));
+      const r = await fetch(`/api/attempts/${attemptId}/grade`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scores }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "نمره ثبت شد."); setOpen(false); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>

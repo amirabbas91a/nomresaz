@@ -2,11 +2,28 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
+import { hasSchemaMarker, markSchemaInCache } from "@/lib/settings";
+
+const SCHEMA_MARKER = "schema_v4";
 let migrated = false;
+let migratePromise: Promise<void> | null = null;
 
 export async function ensureUpgradedSchema() {
-  if (migrated) return;
-  await db.execute(sql`
+  if (migrated || hasSchemaMarker(SCHEMA_MARKER)) {
+    migrated = true;
+    return;
+  }
+  if (migratePromise) return migratePromise;
+
+  migratePromise = (async () => {
+    const existing = await db.execute(sql`SELECT 1 FROM settings WHERE key = ${SCHEMA_MARKER} LIMIT 1`);
+    if (existing.rows.length > 0) {
+      migrated = true;
+      markSchemaInCache(SCHEMA_MARKER);
+      return;
+    }
+
+    await db.execute(sql`
     ALTER TABLE announcements ALTER COLUMN title DROP NOT NULL;
     ALTER TABLE announcements ALTER COLUMN body DROP NOT NULL;
     ALTER TABLE announcements ALTER COLUMN title SET DEFAULT '';
@@ -240,5 +257,16 @@ export async function ensureUpgradedSchema() {
       created_at timestamptz NOT NULL DEFAULT now()
     );
   `);
-  migrated = true;
+    await db.execute(sql`
+      INSERT INTO settings (key, value) VALUES (${SCHEMA_MARKER}, 'true'::jsonb)
+      ON CONFLICT (key) DO UPDATE SET value = 'true'::jsonb
+    `);
+    migrated = true;
+    markSchemaInCache(SCHEMA_MARKER);
+  })().catch((err) => {
+    migratePromise = null;
+    throw err;
+  });
+
+  return migratePromise;
 }

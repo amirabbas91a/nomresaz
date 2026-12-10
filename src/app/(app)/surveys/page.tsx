@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, gte, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import { surveyResponses, surveys } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -14,9 +14,16 @@ export default async function SurveysPage() {
   const user = await requireUser();
   await gate("surveys");
   const now = new Date();
-  const rows = await db.select().from(surveys).where(and(eq(surveys.status, "published"), or(isNull(surveys.startsAt), lte(surveys.startsAt, now)), or(isNull(surveys.endsAt), gte(surveys.endsAt, now)))).orderBy(desc(surveys.createdAt));
+  const rows = await db
+    .select()
+    .from(surveys)
+    .where(and(eq(surveys.status, "published"), or(isNull(surveys.startsAt), lte(surveys.startsAt, now)), or(isNull(surveys.endsAt), gte(surveys.endsAt, now))))
+    .orderBy(desc(surveys.createdAt));
   const keys = rows.map((s) => createHash("sha256").update(`${user.id}:${s.id}:${process.env.SURVEY_SALT ?? "nomresaz"}`).digest("hex"));
-  const answered = new Set((await db.select({ k: surveyResponses.respondentKey }).from(surveyResponses)).filter((r) => keys.includes(r.k)).map((r) => r.k));
+  const answeredRows = keys.length
+    ? await db.select({ k: surveyResponses.respondentKey }).from(surveyResponses).where(inArray(surveyResponses.respondentKey, keys))
+    : [];
+  const answered = new Set(answeredRows.map((r) => r.k));
   return (
     <>
       <PageHeader title="نظرسنجی‌ها" subtitle="نظر تو برای بهتر شدن نمره‌ساز مهم است" />

@@ -11,8 +11,7 @@ export async function isAiConfiguredAsync() {
   return !!cfg.openaiApiKey;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function chatCompletion(body: { messages: any[]; tools?: any[]; response_format?: any; temperature?: number; model?: string }) {
+export async function chatCompletion(body: { messages: unknown[]; tools?: unknown[]; response_format?: unknown; temperature?: number; model?: string }) {
   const cfg = await getServicesConfig();
   if (!cfg.aiEnabled) throw new HttpError(403, "پردازش هوش مصنوعی توسط مدیریت غیرفعال شده است.");
   if (!cfg.openaiApiKey) throw new HttpError(503, "سرویس هوش مصنوعی پیکربندی نشده است (کلید API در پنل مالک یا OPENAI_API_KEY).");

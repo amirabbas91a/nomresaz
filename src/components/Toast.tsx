@@ -16,11 +16,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="fixed bottom-20 start-4 z-[90] flex max-w-[calc(100vw-2rem)] flex-col gap-2 md:bottom-6" role="status" aria-live="polite">
+      <div
+        className="pointer-events-none fixed inset-x-3 bottom-[86px] z-[90] flex flex-col gap-2 sm:inset-x-auto sm:start-4 sm:max-w-[380px] md:bottom-6"
+        role="status"
+        aria-live="polite"
+      >
         {items.map((t) => (
-          <div key={t.id} className="glass-float pop-in flex items-center gap-3 px-4 py-3 text-sm font-semibold">
-            {t.kind === "ok" ? <CheckCircle2 size={18} className="text-ok" /> : t.kind === "error" ? <AlertCircle size={18} className="text-danger" /> : <Info size={18} className="text-brand" />}
-            <span>{t.text}</span>
+          <div key={t.id} className="glass-float pop-in pointer-events-auto flex items-center gap-3 px-4 py-3 text-sm font-semibold">
+            {t.kind === "ok" ? (
+              <CheckCircle2 size={18} className="flex-none text-ok" />
+            ) : t.kind === "error" ? (
+              <AlertCircle size={18} className="flex-none text-danger" />
+            ) : (
+              <Info size={18} className="flex-none text-brand" />
+            )}
+            <span className="min-w-0 flex-1">{t.text}</span>
           </div>
         ))}
       </div>

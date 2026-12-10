@@ -61,18 +61,28 @@ export function ProfileForm({ name, grade, bio: initBio, avatarUrl: initAvatar, 
       body.currentPassword = fd.get("currentPassword");
     }
     setBusy(true);
-    const r = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "پروفایل ذخیره شد.");
-    router.refresh();
+    try {
+      const r = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "پروفایل ذخیره شد.");
+      router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function revokeOthers() {
-    const r = await fetch("/api/profile/sessions", { method: "DELETE" });
-    if (r.ok) {
-      setSessions((s) => s.filter((x) => x.current));
-      toast("ok", "همه نشست‌های دیگر بسته شدند.");
+    try {
+      const r = await fetch("/api/profile/sessions", { method: "DELETE" });
+      if (r.ok) {
+        setSessions((s) => s.filter((x) => x.current));
+        toast("ok", "همه نشست‌های دیگر بسته شدند.");
+      }
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
     }
   }
 

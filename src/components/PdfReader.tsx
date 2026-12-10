@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import { fa } from "@/lib/jalali";
 
 type Props = {
@@ -16,22 +16,35 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
   const [page, setPage] = useState(initialPage || 1);
   const [zoom, setZoom] = useState(100);
   const [full, setFull] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFull(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [full]);
 
   function go(next: number) {
     const p = Math.max(1, totalPages ? Math.min(totalPages, next) : next);
     setPage(p);
-    fetch(`/api/library/${resourceId}/progress`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lastPage: p }),
-    }).catch(() => {});
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      fetch(`/api/library/${resourceId}/progress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lastPage: p }),
+      }).catch(() => {});
+    }, 500);
   }
 
   const src = `${fileUrl}#page=${page}&zoom=${zoom}`;
 
   return (
-    <div className={full ? "fixed inset-0 z-50 flex flex-col bg-[var(--bg-a)] p-3" : "grid gap-3"}>
-      <div className="glass flex flex-wrap items-center gap-2 p-2.5">
+    <div className={full ? "fixed inset-0 z-50 flex flex-col bg-[var(--bg-a)] p-2.5 sm:p-3" : "grid gap-3"}>
+      <div className="glass flex flex-wrap items-center gap-1.5 p-2 sm:gap-2 sm:p-2.5">
         <button type="button" className="btn btn-sm" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="صفحه قبلی">
           <ChevronRight size={16} />قبلی
         </button>
@@ -43,7 +56,7 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
             max={totalPages ?? 5000}
             value={page}
             onChange={(e) => go(Number(e.target.value) || 1)}
-            className="input !min-h-[32px] !w-16 text-center"
+            className="input !min-h-[32px] !w-14 text-center sm:!w-16"
             aria-label="شماره صفحه"
           />
           {totalPages && <span>از {fa(totalPages)}</span>}
@@ -52,7 +65,7 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
           بعدی<ChevronLeft size={16} />
         </button>
 
-        <span className="mx-1 h-5 w-px bg-[var(--glass-border)]" />
+        <span className="mx-1 hidden h-5 w-px bg-[var(--glass-border)] sm:inline-block" />
 
         <button type="button" className="btn btn-icon btn-sm" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="کوچک‌نمایی"><ZoomOut size={15} /></button>
         <span className="num text-xs font-bold">{fa(zoom)}٪</span>
@@ -60,6 +73,11 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
 
         <span className="flex-1" />
 
+        <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
+          <ExternalLink size={14} />
+          <span className="hidden sm:inline">باز کردن در تب جدید</span>
+          <span className="sm:hidden">تب جدید</span>
+        </a>
         {allowDownload && (
           <a href={`${fileUrl}?dl=1`} className="btn btn-sm btn-primary" download>
             <Download size={14} />دانلود
@@ -67,11 +85,11 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
         )}
         <button type="button" className="btn btn-sm" onClick={() => setFull((v) => !v)}>
           {full ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          {full ? "بستن تمام‌صفحه" : "تمام‌صفحه"}
+          <span className="hidden sm:inline">{full ? "بستن تمام‌صفحه" : "تمام‌صفحه"}</span>
         </button>
       </div>
 
-      <div className={`glass-solid overflow-hidden ${full ? "flex-1" : "h-[75vh] min-h-[480px]"}`}>
+      <div className={`glass-solid overflow-hidden ${full ? "flex-1" : "h-[65dvh] min-h-[380px] sm:h-[75vh]"}`}>
         <iframe
           key={src}
           src={src}

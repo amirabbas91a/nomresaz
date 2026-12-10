@@ -21,7 +21,8 @@ export default async function TakeExam({ params }: { params: Promise<{ id: strin
   if (att.status !== "in_progress") redirect(`/exams/${examId}/result/${attemptId}`);
   const [exam] = await db.select().from(exams).where(eq(exams.id, examId));
   if (!exam) notFound();
-  const remaining = att.startedAt.getTime() + exam.durationMin * 60_000 - Date.now();
+  const nowMs = new Date().getTime();
+  const remaining = att.startedAt.getTime() + exam.durationMin * 60_000 - nowMs;
   if (remaining <= -30_000) redirect(`/exams/${examId}`);
   return <ExamTaker attemptId={attemptId} examId={examId} title={exam.title} questions={stripAnswers(exam.questions)} initialAnswers={att.answers} remainingMs={Math.max(0, remaining)} />;
 }

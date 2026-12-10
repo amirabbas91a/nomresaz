@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { Download, Eye, FileText, Film, Image as ImageIcon, LayoutGrid, List, Presentation, Search } from "lucide-react";
 import { db } from "@/db";
 import { files, resources, subjects } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { gate } from "@/lib/gate";
 import { formatJalali } from "@/lib/jalali";
+import { getActiveSubjects } from "@/lib/settings";
 import { fileSizeLabel } from "@/lib/utils";
 import { Empty, PageHeader } from "@/components/ui";
 
@@ -22,7 +23,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   if (sp.kind && KINDS[sp.kind]) conds.push(eq(resources.kind, sp.kind));
   if (sp.q?.trim()) conds.push(or(ilike(resources.title, `%${sp.q.trim()}%`), ilike(resources.description, `%${sp.q.trim()}%`), ilike(resources.chapter, `%${sp.q.trim()}%`))!);
   const [subs, rows] = await Promise.all([
-    db.select().from(subjects).where(eq(subjects.active, true)).orderBy(asc(subjects.sortOrder)),
+    getActiveSubjects(),
     db
       .select({ r: resources, sub: subjects.name, mime: files.mime, size: files.size })
       .from(resources)
@@ -56,11 +57,11 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         <select name="sort" defaultValue={sp.sort ?? "new"} className="input !w-auto" aria-label="مرتب‌سازی"><option value="new">تازه‌ترین</option><option value="popular">پردانلودترین</option></select>
         <button className="btn btn-primary">اعمال</button>
       </form>
-      <div className="mb-3 flex flex-wrap gap-2" aria-label="درس‌ها">
+      <div className="chip-row mb-3" aria-label="درس‌ها">
         <Link prefetch={false} className="chip" href={href({ subject: undefined })} aria-pressed={!sp.subject}>همه درس‌ها</Link>
         {subs.map((s) => <Link prefetch={false} key={s.id} className="chip" href={href({ subject: String(s.id) })} aria-pressed={sp.subject === String(s.id)}>{s.name}</Link>)}
       </div>
-      <div className="mb-6 flex flex-wrap gap-2" aria-label="نوع منبع">
+      <div className="chip-row mb-6" aria-label="نوع منبع">
         <Link prefetch={false} className="chip" href={href({ kind: undefined })} aria-pressed={!sp.kind}>همه انواع</Link>
         {Object.entries(KINDS).map(([k, l]) => <Link prefetch={false} key={k} className="chip" href={href({ kind: k })} aria-pressed={sp.kind === k}>{l}</Link>)}
       </div>

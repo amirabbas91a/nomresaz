@@ -25,7 +25,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
   const isStaff = user.permissions.length > 0;
   const now = new Date();
   if (!isStaff) {
-    if (a.status !== "published" || !a.active) notFound();
+    if ((a.status !== "published" && a.status !== "archived") || !a.active) notFound();
     if (a.startsAt && a.startsAt > now) notFound();
     if (a.endsAt && a.endsAt < now) notFound();
     if (a.audience === "staff") notFound();
@@ -41,6 +41,7 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
           بازگشت به اطلاعیه‌ها
         </Link>
         <div className="flex items-center gap-2">
+          {a.status === "archived" && <span className="badge">بایگانی</span>}
           {a.pinned && (
             <span className="badge badge-warn">
               <Pin size={13} />

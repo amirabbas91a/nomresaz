@@ -10,12 +10,19 @@ export function PointsAdjust({ users }: { users: { id: string; name: string }[] 
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     setBusy(true);
-    const r = await fetch("/api/admin/points", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: fd.get("userId"), points: Number(fd.get("points")), reason: fd.get("reason") }) });
-    setBusy(false);
-    if (!r.ok) return toast("error", (await r.json()).error ?? "خطا");
-    toast("ok", "امتیاز ثبت شد."); (e.target as HTMLFormElement).reset(); router.refresh();
+    try {
+      const r = await fetch("/api/admin/points", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: fd.get("userId"), points: Number(fd.get("points")), reason: fd.get("reason") }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return toast("error", j.error ?? "خطا");
+      toast("ok", "امتیاز ثبت شد."); form.reset(); router.refresh();
+    } catch {
+      toast("error", "خطا در برقراری ارتباط");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <form onSubmit={submit} className="glass-solid grid gap-3 p-5 sm:grid-cols-[1.4fr_120px_2fr_auto] sm:items-end">

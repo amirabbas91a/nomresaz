@@ -42,8 +42,8 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="رتبه‌بندی و نشان‌ها" subtitle="فقط نام کوتاه نمایش داده می‌شود؛ می‌توانی از حساب کاربری خودت را پنهان کنی." />
-      <div className="mb-3 flex flex-wrap gap-2">{PERIODS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ period: k })} className="chip" aria-pressed={period === k}>{l}</Link>)}</div>
-      <div className="mb-6 flex flex-wrap gap-2">{KINDS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ kind: k })} className="chip" aria-pressed={kind === k}>{l}</Link>)}</div>
+      <div className="chip-row mb-3">{PERIODS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ period: k })} className="chip" aria-pressed={period === k}>{l}</Link>)}</div>
+      <div className="chip-row mb-6">{KINDS.map(([k, l]) => <Link prefetch={false} key={k} href={link({ kind: k })} className="chip" aria-pressed={kind === k}>{l}</Link>)}</div>
       {myIdx >= 0 && <div className="glass mb-5 flex items-center justify-between p-4"><span className="font-bold">رتبه و امتیاز تو</span><span className="badge badge-info !text-sm">رتبه {fa(myIdx + 1)} · {fa(all[myIdx].total)} امتیاز</span></div>}
       {visible.length === 0 ? <Empty title="هنوز امتیازی ثبت نشده" text="با شرکت در آزمون‌ها و مسابقه‌ها امتیاز بگیر." /> : (
         <div className="glass-solid overflow-hidden">
