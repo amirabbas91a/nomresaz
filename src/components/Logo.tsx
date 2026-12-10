@@ -14,7 +14,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
       </defs>
       <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#lg1)" />
       <rect x="2.5" y="2.5" width="43" height="22" rx="13" fill="url(#lg2)" opacity="0.5" />
-      <path d="M14 25.5l7 7 13-15" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="24" y="33" textAnchor="middle" fontSize="26">🎓</text>
       <circle cx="35.5" cy="12.5" r="3.2" fill="#3fe0cf">
         <animate attributeName="r" values="3.2;4.4;3.2" dur="2.6s" repeatCount="indefinite" />
         <animate attributeName="opacity" values="1;0.6;1" dur="2.6s" repeatCount="indefinite" />
