@@ -1,35 +1,85 @@
-import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq, like, or } from "drizzle-orm";
 import { db } from "@/db";
-import { notebooks, subjects, users } from "@/db/schema";
-import { requireAdminPage } from "@/lib/auth";
-import { baleConfigured } from "@/lib/bale";
-import { formatJalali } from "@/lib/jalali";
-import { ActionButton } from "@/components/SimpleActions";
-import { Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { auditLogs, notebooks, subjects, users } from "@/db/schema";
+import { hasPerm, requireAdminPage } from "@/lib/auth";
+import { isBaleConfiguredAsync } from "@/lib/bale";
+import { ensureUpgradedSchema } from "@/lib/migrate";
+import { getServices } from "@/lib/services";
+import { getServicesConfig, getSetting } from "@/lib/settings";
+import { AdminNotebookManager } from "@/components/AdminNotebookManager";
+import { PageHeader } from "@/components/ui";
 
-export const metadata = { title: "نکته‌نامه‌ها" };
+export const metadata = { title: "مدیریت نکته‌نامه‌ها" };
 
 export default async function AdminNotebooks() {
-  await requireAdminPage("notebooks");
-  const rows = await db.select({ n: notebooks, sub: subjects.name, owner: users.name }).from(notebooks).innerJoin(users, eq(users.id, notebooks.userId)).leftJoin(subjects, eq(subjects.id, notebooks.subjectId)).orderBy(desc(notebooks.updatedAt)).limit(200);
-  const bale = baleConfigured();
+  const user = await requireAdminPage("notebooks");
+  await ensureUpgradedSchema();
+
+  const [rows, subs, services, logs, cfg, baleUrl, baleReady] = await Promise.all([
+    db
+      .select({ n: notebooks, sub: subjects.name, owner: users.name })
+      .from(notebooks)
+      .innerJoin(users, eq(users.id, notebooks.userId))
+      .leftJoin(subjects, eq(subjects.id, notebooks.subjectId))
+      .orderBy(desc(notebooks.updatedAt))
+      .limit(200),
+    db.select().from(subjects).orderBy(asc(subjects.sortOrder), asc(subjects.id)),
+    getServices(),
+    db
+      .select()
+      .from(auditLogs)
+      .where(or(like(auditLogs.action, "notebooks.%"), like(auditLogs.action, "services.%")))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(40),
+    getServicesConfig(),
+    getSetting("bale_url", "https://ble.ir/moaalem2"),
+    isBaleConfiguredAsync(),
+  ]);
+
   return (
     <>
-      <PageHeader title="بررسی و انتشار نکته‌نامه‌ها" subtitle="انتشار فقط پس از پیش‌نمایش و تأیید شما انجام می‌شود. انتشار تکراری مسدود است." />
-      {rows.length === 0 ? <Empty title="نکته‌نامه‌ای ثبت نشده" /> : (
-        <div className="glass-solid tbl-wrap"><table className="tbl"><thead><tr><th>عنوان</th><th>درس</th><th>سازنده</th><th>وضعیت</th><th>به‌روزرسانی</th><th>عملیات</th></tr></thead><tbody>
-          {rows.map(({ n, sub, owner }) => (
-            <tr key={n.id}><td className="font-bold">{n.title}</td><td>{sub ?? "—"}</td><td>{owner}</td><td><StatusBadge status={n.status} />{n.baleSentAt && <span className="badge badge-info ms-1">ارسال‌شده به بله</span>}</td><td className="text-xs text-muted">{formatJalali(n.updatedAt)}</td>
-              <td><div className="flex flex-wrap gap-1"><Link className="btn btn-sm" href={`/notebook/${n.id}`}>پیش‌نمایش</Link>
-                {n.status === "pending" && <>
-                  <ActionButton className="btn btn-sm btn-primary" url={`/api/notebooks/${n.id}/status`} body={{ action: "approve" }} label="تأیید و انتشار در سایت" confirmText="این نکته‌نامه برای همه دانش‌آموزان منتشر شود؟" successText="منتشر شد." />
-                  {bale && <ActionButton className="btn btn-sm" url={`/api/notebooks/${n.id}/status`} body={{ action: "approve", bale: true }} label="تأیید + ارسال به بله" confirmText="منتشر و به کانال بله ارسال شود؟" successText="منتشر شد." />}
-                  <ActionButton className="btn btn-sm btn-danger" url={`/api/notebooks/${n.id}/status`} body={{ action: "reject", note: "نیازمند بازبینی" }} label="رد" confirmText="درخواست رد شود؟" />
-                </>}
-              </div></td></tr>
-          ))}</tbody></table></div>
-      )}
+      <PageHeader
+        title="مدیریت نکته‌نامه‌ها"
+        subtitle="بررسی و انتشار نکته‌نامه‌ها، مدیریت درس‌ها و استادان، تنظیمات هوش مصنوعی و کانال بله"
+      />
+      <AdminNotebookManager
+        notebooks={rows.map(({ n, sub, owner }) => ({
+          id: n.id,
+          title: n.title,
+          subjectName: sub,
+          ownerName: owner,
+          status: n.status,
+          statusNote: n.statusNote,
+          baleSentAt: n.baleSentAt ? n.baleSentAt.toISOString() : null,
+          updatedAt: n.updatedAt.toISOString(),
+        }))}
+        subjects={subs}
+        services={services}
+        logs={logs.map((l) => ({
+          id: l.id,
+          userName: l.userName,
+          action: l.action,
+          result: l.result,
+          reason: l.reason,
+          createdAt: l.createdAt.toISOString(),
+        }))}
+        canManageSubjects={hasPerm(user, "subjects")}
+        canManageSettings={user.isOwner || hasPerm(user, "settings")}
+        baleReady={baleReady}
+        initialCfg={{
+          hasOpenaiKey: !!cfg.openaiApiKey,
+          openaiBaseUrl: cfg.openaiBaseUrl ?? "https://api.openai.com/v1",
+          openaiModel: cfg.openaiModel ?? "gpt-4o-mini",
+          openaiVisionModel: cfg.openaiVisionModel ?? "gpt-4o-mini",
+          openaiSttModel: cfg.openaiSttModel ?? "whisper-1",
+          aiEnabled: cfg.aiEnabled ?? true,
+          ocrEnabled: cfg.ocrEnabled ?? true,
+          sttEnabled: cfg.sttEnabled ?? true,
+          hasBaleToken: !!cfg.baleBotToken,
+          baleChatId: cfg.baleChatId ?? "",
+          baleChannelUrl: baleUrl,
+        }}
+      />
     </>
   );
 }

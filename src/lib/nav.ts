@@ -6,6 +6,7 @@ export const STUDENT_NAV: NavGroup[] = [
     title: "یادگیری",
     items: [
       { href: "/dashboard", label: "داشبورد", icon: "dashboard", mobile: true },
+      { href: "/notebook", label: "نکته‌نامه‌ساز", icon: "notebook", feature: "notebook" },
       { href: "/library", label: "کتابخانه", icon: "library", feature: "library", mobile: true },
       { href: "/tips", label: "نکته‌های درسی", icon: "tips", feature: "tips" },
       { href: "/notes", label: "یادداشت", icon: "notes", feature: "notes" },

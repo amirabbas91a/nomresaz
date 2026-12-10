@@ -80,3 +80,41 @@ export const getDisabledFeatures = cache(async () => {
   disabledFeaturesCache = { keys, expires: now + TTL_MS };
   return new Set(keys);
 });
+
+export type ServicesConfig = {
+  openaiApiKey?: string;
+  openaiBaseUrl?: string;
+  openaiModel?: string;
+  openaiVisionModel?: string;
+  openaiSttModel?: string;
+  aiEnabled?: boolean;
+  ocrEnabled?: boolean;
+  sttEnabled?: boolean;
+  baleBotToken?: string;
+  baleChatId?: string;
+  baleDirectRoles?: string[];
+};
+
+export const getServicesConfig = cache(async (): Promise<ServicesConfig> => {
+  const saved = await getSetting<ServicesConfig>("services_config", {});
+  return {
+    openaiApiKey: saved.openaiApiKey || process.env.OPENAI_API_KEY || "",
+    openaiBaseUrl: (saved.openaiBaseUrl || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, ""),
+    openaiModel: saved.openaiModel || process.env.OPENAI_MODEL || "gpt-4o-mini",
+    openaiVisionModel: saved.openaiVisionModel || saved.openaiModel || process.env.OPENAI_MODEL || "gpt-4o-mini",
+    openaiSttModel: saved.openaiSttModel || process.env.OPENAI_STT_MODEL || "whisper-1",
+    aiEnabled: saved.aiEnabled ?? true,
+    ocrEnabled: saved.ocrEnabled ?? true,
+    sttEnabled: saved.sttEnabled ?? true,
+    baleBotToken: saved.baleBotToken || process.env.BALE_BOT_TOKEN || "",
+    baleChatId: saved.baleChatId || process.env.BALE_CHAT_ID || "",
+    baleDirectRoles: saved.baleDirectRoles ?? ["owner"],
+  };
+});
+
+export async function saveServicesConfig(patch: Partial<ServicesConfig>) {
+  const cur = await getSetting<ServicesConfig>("services_config", {});
+  const next: ServicesConfig = { ...cur, ...patch };
+  await setSetting("services_config", next);
+  return next;
+}

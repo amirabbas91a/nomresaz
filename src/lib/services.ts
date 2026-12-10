@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { getSetting } from "./settings";
+import { getServicesConfig, getSetting } from "./settings";
 
 export type ServiceState = "connected" | "unconfigured" | "configured" | "error";
 export type ServiceInfo = { key: string; label: string; state: ServiceState; detail: string; testable: boolean };
@@ -9,7 +9,10 @@ export type ServiceInfo = { key: string; label: string; state: ServiceState; det
 export const aiConfigured = () => !!process.env.OPENAI_API_KEY;
 
 export async function getServices(): Promise<ServiceInfo[]> {
-  const tests = await getSetting<Record<string, { ok: boolean; at: string; msg?: string }>>("service_tests", {});
+  const [tests, cfg] = await Promise.all([
+    getSetting<Record<string, { ok: boolean; at: string; msg?: string }>>("service_tests", {}),
+    getServicesConfig(),
+  ]);
   let dbOk = true;
   try {
     await db.execute(sql`select 1`);
@@ -17,16 +20,18 @@ export async function getServices(): Promise<ServiceInfo[]> {
     dbOk = false;
   }
   const fromTest = (key: string, configured: boolean, name: string): Pick<ServiceInfo, "state" | "detail"> => {
-    if (!configured) return { state: "unconfigured", detail: `پیکربندی نشده — متغیر محیطی ${name} را تنظیم کنید.` };
+    if (!configured) return { state: "unconfigured", detail: `پیکربندی نشده — ${name} را در پنل مالک تنظیم کنید.` };
     const t = tests[key];
     if (!t) return { state: "configured", detail: "کلید تنظیم شده؛ هنوز آزمایش نشده است." };
     return t.ok ? { state: "connected", detail: "اتصال آزمایش و تأیید شد." } : { state: "error", detail: t.msg ?? "آخرین آزمایش ناموفق بود." };
   };
+  const aiOk = !!cfg.openaiApiKey;
+  const baleOk = !!cfg.baleBotToken && !!cfg.baleChatId;
   return [
     { key: "db", label: "پایگاه داده PostgreSQL", state: dbOk ? "connected" : "error", detail: dbOk ? "متصل" : "عدم پاسخ‌گویی پایگاه داده", testable: false },
-    { key: "storage", label: "ذخیره‌سازی فایل", state: dbOk ? "connected" : "error", detail: "فایل‌ها در PostgreSQL ذخیره می‌شوند (حداکثر ۴ مگابایت هر فایل).", testable: false },
-    { key: "ai", label: "هوش مصنوعی (دستیار، OCR، تبدیل گفتار، ویراستار)", ...fromTest("ai", aiConfigured(), "OPENAI_API_KEY"), testable: aiConfigured() },
-    { key: "bale", label: "ربات بله (ارسال به کانال)", ...fromTest("bale", !!process.env.BALE_BOT_TOKEN && !!process.env.BALE_CHAT_ID, "BALE_BOT_TOKEN و BALE_CHAT_ID"), testable: !!process.env.BALE_BOT_TOKEN },
+    { key: "storage", label: "ذخیره‌سازی فایل", state: dbOk ? "connected" : "error", detail: "فایل‌ها با کنترل دسترسی امن ذخیره می‌شوند.", testable: false },
+    { key: "ai", label: "هوش مصنوعی (دستیار، OCR، تبدیل گفتار، ویراستار)", ...fromTest("ai", aiOk, "کلید API هوش مصنوعی"), testable: aiOk },
+    { key: "bale", label: "ربات بله (ارسال به کانال)", ...fromTest("bale", baleOk, "توکن ربات و شناسه کانال بله"), testable: !!cfg.baleBotToken },
   ];
 }
 

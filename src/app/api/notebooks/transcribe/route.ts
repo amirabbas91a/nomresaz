@@ -1,13 +1,13 @@
-import { handler, HttpError, needFeature, needStaff, rateLimit } from "@/lib/api";
-import { aiConfigured, aiTranscribe } from "@/lib/ai";
+import { handler, HttpError, needFeature, needUser, rateLimit } from "@/lib/api";
+import { aiTranscribe, isAiConfiguredAsync } from "@/lib/ai";
 
 export const maxDuration = 60;
 
 export const POST = handler(async (req) => {
-  const user = await needStaff();
+  const user = await needUser();
   await needFeature("notebook");
   rateLimit(`stt:${user.id}`, 30, 10 * 60_000);
-  if (!aiConfigured()) throw new HttpError(503, "تبدیل گفتار به متن نیازمند سرویس هوش مصنوعی است (OPENAI_API_KEY پیکربندی نشده).");
+  if (!(await isAiConfiguredAsync())) throw new HttpError(503, "تبدیل گفتار به متن نیازمند سرویس هوش مصنوعی است (کلید API پیکربندی نشده).");
   const f = (await req.formData()).get("file");
   if (!(f instanceof File)) throw new HttpError(400, "فایل صوتی ارسال نشده است.");
   if (!f.type.startsWith("audio/") && !f.type.startsWith("video/mp4")) throw new HttpError(415, "فقط فایل صوتی پذیرفته می‌شود.");

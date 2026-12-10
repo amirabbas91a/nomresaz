@@ -28,7 +28,7 @@ export const GET = handler(async () => {
   }
   if (!off.has("announcements")) {
     const rows = await db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.createdAt)).limit(4);
-    for (const a of rows) items.push({ id: `n${a.id}`, kind: "announcement", title: a.title, body: a.body, href: "/announcements" });
+    for (const a of rows) items.push({ id: `n${a.id}`, kind: "announcement", title: a.title || "اطلاعیه", body: a.body || "", href: `/announcements/${a.id}` });
   }
   return { items };
 });

@@ -6,19 +6,12 @@ import { DEFAULT_ROLES } from "./permissions";
 // Initial editable data. Everything here can be changed from the admin panel.
 const INITIAL_SUBJECTS: { name: string; teacher: string | null }[] = [
   { name: "فارسی", teacher: "استاد قاسمی" },
-  { name: "ریاضی", teacher: null },
-  { name: "علوم تجربی", teacher: "استاد صادقی" },
-  { name: "مطالعات اجتماعی", teacher: null },
-  { name: "عربی", teacher: null },
-  { name: "زبان انگلیسی", teacher: null },
-  { name: "پیام‌های آسمان", teacher: "آقای آبادی" },
-  { name: "قرآن", teacher: null },
-  { name: "آمادگی دفاعی", teacher: null },
-  { name: "کار و فناوری", teacher: null },
-  { name: "نگارش", teacher: "استاد صابری" },
+  { name: "علوم", teacher: "استاد صادقی" },
+  { name: "معارف", teacher: "آقای آبادی" },
   { name: "فن بیان", teacher: "آقای عابدی" },
   { name: "کمک‌های اولیه", teacher: "آقای جباری" },
   { name: "مشاوره", teacher: "آقای عاطفی‌پور" },
+  { name: "نگارش", teacher: "آقای صابری" },
 ];
 
 let seeded = false;

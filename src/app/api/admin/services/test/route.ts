@@ -2,7 +2,7 @@ import { z } from "zod";
 import { handler, HttpError, needPerm, rateLimit, readJson } from "@/lib/api";
 import { aiBase } from "@/lib/ai";
 import { testBale } from "@/lib/bale";
-import { getSetting, setSetting } from "@/lib/settings";
+import { getServicesConfig, getSetting, setSetting } from "@/lib/settings";
 import { logAudit } from "@/lib/audit";
 
 export const POST = handler(async (req) => {
@@ -11,9 +11,10 @@ export const POST = handler(async (req) => {
   const { key } = z.object({ key: z.enum(["ai", "bale"]) }).parse(await readJson(req));
   let r: { ok: boolean; msg?: string };
   if (key === "ai") {
-    if (!process.env.OPENAI_API_KEY) throw new HttpError(400, "OPENAI_API_KEY تنظیم نشده است.");
+    const cfg = await getServicesConfig();
+    if (!cfg.openaiApiKey) throw new HttpError(400, "کلید API هوش مصنوعی تنظیم نشده است.");
     try {
-      const res = await fetch(`${aiBase()}/models`, { headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, signal: AbortSignal.timeout(15_000) });
+      const res = await fetch(`${cfg.openaiBaseUrl}/models`, { headers: { Authorization: `Bearer ${cfg.openaiApiKey}` }, signal: AbortSignal.timeout(15_000) });
       r = res.ok ? { ok: true } : { ok: false, msg: `پاسخ ناموفق از سرویس (کد ${res.status}).` };
     } catch {
       r = { ok: false, msg: "عدم اتصال به سرویس هوش مصنوعی." };

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
-import { ArrowLeft, BookOpen, CalendarDays, ExternalLink, Pin, Send } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, ExternalLink, NotebookPen, Send, Sparkles } from "lucide-react";
 import { db } from "@/db";
-import { ads, announcements, assignments, contests, events, exams, programs, resources, subjects, surveys } from "@/db/schema";
+import { ads, announcements, assignments, contests, events, exams, notebooks, programs, resources, subjects, surveys, users } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth";
+import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getHomeSections, getSetting } from "@/lib/settings";
 import { formatJalali } from "@/lib/jalali";
+import { AnnouncementSlider } from "./AnnouncementSlider";
 import { SectionTitle } from "./ui";
 
 function Card({ title, more, children }: { title: string; more?: string; children: ReactNode }) {
@@ -21,6 +23,7 @@ function Card({ title, more, children }: { title: string; more?: string; childre
 const windowOk = (s: typeof exams.startsAt, e: typeof exams.endsAt, now: Date) => and(or(isNull(s), lte(s, now)), or(isNull(e), gte(e, now)));
 
 export async function HomeSections({ user, off }: { user: SessionUser | null; off: Set<string> }) {
+  await ensureUpgradedSchema();
   const [sectionsAll, baleUrl] = await Promise.all([
     getHomeSections(),
     getSetting("bale_url", "https://ble.ir/moaalem2"),
@@ -52,19 +55,81 @@ export async function HomeSections({ user, off }: { user: SessionUser | null; of
         }
         case "announcements": {
           if (off.has("announcements")) return null;
-          const rows = await db.select().from(announcements).where(eq(announcements.status, "published")).orderBy(desc(announcements.pinned), desc(announcements.createdAt)).limit(4);
+          const isStaff = (user?.permissions.length ?? 0) > 0;
+          const rows = await db
+            .select()
+            .from(announcements)
+            .where(
+              and(
+                eq(announcements.status, "published"),
+                eq(announcements.active, true),
+                or(isNull(announcements.startsAt), lte(announcements.startsAt, now)),
+                or(isNull(announcements.endsAt), gte(announcements.endsAt, now)),
+                isStaff ? undefined : or(eq(announcements.audience, "all"), eq(announcements.audience, "students")),
+              ),
+            )
+            .orderBy(desc(announcements.pinned), asc(announcements.sortOrder), desc(announcements.createdAt))
+            .limit(12);
           if (!rows.length) return null;
+          const sliderItems = rows.map((a) => ({
+            id: a.id,
+            title: a.title,
+            body: a.body,
+            coverImageUrl: a.coverImageUrl,
+            imageUrl: a.imageUrl,
+            pinned: a.pinned,
+            dateLabel: formatJalali(a.createdAt),
+          }));
           return (
             <div key={s.key}>
               <Card title={s.title || "اطلاعیه‌ها"} more="/announcements">
-                <div className="grid gap-3 md:grid-cols-2">
-                  {rows.map((a) => (
-                    <Link prefetch={false} key={a.id} href="/announcements" className="glass card-hover block p-5">
-                      <div className="mb-1 flex items-center gap-2">{a.pinned && <Pin size={15} className="text-warn" />}<h3 className="m-0 font-extrabold">{a.title}</h3></div>
-                      <p className="m-0 line-clamp-2 text-sm text-muted">{a.body}</p>
-                      <div className="mt-2 text-xs text-faint">{formatJalali(a.createdAt)}</div>
+                <AnnouncementSlider items={sliderItems} />
+              </Card>
+            </div>
+          );
+        }
+        case "notebooks": {
+          if (off.has("notebook")) return null;
+          const pubRows = await db
+            .select({ n: notebooks, sub: subjects.name, owner: users.name })
+            .from(notebooks)
+            .leftJoin(subjects, eq(subjects.id, notebooks.subjectId))
+            .innerJoin(users, eq(users.id, notebooks.userId))
+            .where(eq(notebooks.status, "published"))
+            .orderBy(desc(notebooks.publishedAt), desc(notebooks.updatedAt))
+            .limit(4);
+          return (
+            <div key={s.key}>
+              <Card title={s.title || "نکته‌نامه"} more={user ? "/notebook" : "/login"}>
+                <div className="grid gap-4">
+                  <div className="glass flex flex-wrap items-center justify-between gap-4 p-5">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand">
+                        <NotebookPen size={23} />
+                      </span>
+                      <div>
+                        <h3 className="m-0 font-extrabold">نکته‌نامه‌ساز هوشمند</h3>
+                        <p className="m-0 text-sm text-muted">با عکس از جزوه، ضبط صدا یا تایپ، نکته‌نامه منظم بساز و خروجی Word و PDF بگیر.</p>
+                      </div>
+                    </div>
+                    <Link prefetch={false} href={user ? "/notebook" : "/login"} className="btn btn-primary">
+                      <Sparkles size={16} />
+                      ساخت نکته‌نامه جدید
                     </Link>
-                  ))}
+                  </div>
+                  {pubRows.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {pubRows.map(({ n, sub, owner }) => (
+                        <Link prefetch={false} key={n.id} href={user ? `/notebook/${n.id}` : "/login"} className="glass card-hover block p-4">
+                          <div className="mb-1 flex items-center gap-2">
+                            <NotebookPen size={16} className="text-brand" />
+                            <h3 className="m-0 truncate text-sm font-extrabold">{n.title}</h3>
+                          </div>
+                          <div className="text-xs text-muted">{sub ?? "عمومی"} · {owner.split(" ")[0]}</div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </Card>
             </div>

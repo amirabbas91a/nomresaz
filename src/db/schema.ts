@@ -148,6 +148,8 @@ export const notebooks = pgTable("notebooks", {
   id: serial("id").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
+  description: text("description"),
+  coverImageUrl: text("cover_image_url"),
   subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
   style: text("style").notNull().default("full"),
   sources: jsonb("sources").$type<NotebookSource[]>().notNull().default([]),
@@ -277,12 +279,36 @@ export const events = pgTable("events", {
   createdAt: now(),
 });
 
+export type AnnouncementBlock = {
+  id: string;
+  type: "text" | "heading" | "image" | "video" | "link" | "button" | "callout" | "divider";
+  text?: string;
+  level?: 1 | 2 | 3;
+  color?: string;
+  bgColor?: string;
+  fontSize?: "sm" | "md" | "lg" | "xl";
+  fontWeight?: "normal" | "bold" | "extrabold";
+  align?: "start" | "center" | "end";
+  url?: string;
+  label?: string;
+  size?: "sm" | "md" | "lg" | "full";
+  tone?: "brand" | "info" | "ok" | "warn" | "danger";
+  space?: "sm" | "md" | "lg";
+};
+
 export const announcements = pgTable("announcements", {
   id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  body: text("body").notNull(),
+  title: text("title").default(""),
+  body: text("body").default(""),
   link: text("link"),
   imageUrl: text("image_url"),
+  coverImageUrl: text("cover_image_url"),
+  blocks: jsonb("blocks").$type<AnnouncementBlock[]>().notNull().default([]),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  audience: text("audience").notNull().default("all"),
   pinned: boolean("pinned").notNull().default(false),
   status: text("status").notNull().default("draft"),
   createdAt: now(),

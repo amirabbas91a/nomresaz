@@ -52,7 +52,7 @@ export const POST = handler(async (req) => {
   if (!isAdmin && !isMedia) throw new HttpError(403, "دانش‌آموزان فقط می‌توانند تصویر یا صدا بارگذاری کنند.");
   const data = Buffer.from(await file.arrayBuffer());
   if (!magicOk(mime, data)) throw new HttpError(415, "محتوای فایل با نوع اعلام‌شده مطابقت ندارد.");
-  const makePublic = isAdmin && form.get("public") === "1" && mime.startsWith("image/");
+  const makePublic = isAdmin && form.get("public") === "1" && (mime.startsWith("image/") || mime.startsWith("video/"));
 
   let telegramFileId: string | null = null;
   let fileBufferToStore: Buffer | null = data;

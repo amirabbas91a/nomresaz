@@ -94,7 +94,7 @@ export default async function Dashboard() {
           </section>
           {news.length > 0 && (
             <section><SectionTitle>اطلاعیه‌ها</SectionTitle>
-              <div className="grid gap-3">{news.map((n) => <Link key={n.id} href="/announcements" className="glass card-hover block p-4"><div className="font-extrabold">{n.title}</div><p className="m-0 line-clamp-2 text-sm text-muted">{n.body}</p></Link>)}</div>
+              <div className="grid gap-3">{news.map((n) => <Link prefetch={false} key={n.id} href={`/announcements/${n.id}`} className="glass card-hover block p-4"><div className="font-extrabold">{n.title || "اطلاعیه"}</div>{n.body && <p className="m-0 line-clamp-2 text-sm text-muted">{n.body}</p>}</Link>)}</div>
             </section>
           )}
           {adRows.map((a) => (
