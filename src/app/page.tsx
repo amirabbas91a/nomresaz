@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, Bot, ClipboardCheck, GraduationCap, Library, Search, Sparkles, Trophy, Zap } from "lucide-react";
+import { ArrowLeft, Bot, ClipboardCheck, GraduationCap, Library, NotebookPen, Search, Sparkles, Trophy, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDisabledFeatures, getSite } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { HomeSections } from "@/components/HomeSections";
-import { Reveal, CountUp } from "@/components/Reveal";
+import { Reveal } from "@/components/Reveal";
 
 export const dynamic = "force-dynamic";
 
 const QUICK = [
+  { href: "/notebook", label: "نکته‌نامه‌ساز", icon: NotebookPen, f: "notebook" },
   { href: "/library", label: "کتابخانه", icon: Library, f: "library" },
   { href: "/exams", label: "آزمون آنلاین", icon: GraduationCap, f: "exams" },
   { href: "/assignments", label: "تکالیف", icon: ClipboardCheck, f: "assignments" },
@@ -90,22 +91,6 @@ export default async function HomePage() {
             </Reveal>
           ))}
         </section>
-
-        <Reveal>
-          <section className="mb-14 grid grid-cols-3 gap-3" aria-label="آمار پلتفرم">
-            {[
-              { v: 1240, l: "دانش‌آموز فعال" },
-              { v: 356, l: "منبع آموزشی" },
-              { v: 9820, l: "آزمون برگزارشده" },
-            ].map((s) => (
-              <div key={s.l} className="glass card-hover relative overflow-hidden p-5 text-center">
-                <span className="stat-glow" aria-hidden />
-                <CountUp value={s.v} className="stat-value num block text-2xl font-extrabold md:text-3xl" />
-                <span className="text-xs text-muted md:text-sm">{s.l}</span>
-              </div>
-            ))}
-          </section>
-        </Reveal>
 
         <HomeSections user={user} off={off} />
       </main>

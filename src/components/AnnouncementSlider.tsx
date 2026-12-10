@@ -93,14 +93,14 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
           prefetch={false}
           href={`/announcements/${cur.id}`}
           key={cur.id}
-          className="group relative mx-auto block w-full max-w-[340px] transition-transform duration-300 hover:-translate-y-1.5"
+          className="group relative mx-auto block w-full max-w-[300px] transition-transform duration-300 hover:-translate-y-1.5 sm:max-w-[340px]"
           style={{ perspective: "1200px" }}
         >
           {/* Back stacked A4 sheet illusion */}
           {count > 1 && (
             <div
               aria-hidden
-              className="absolute inset-0 translate-x-2 translate-y-2 rotate-1 rounded-2xl border border-blue-200/70 bg-white/60 shadow-md dark:border-blue-800/40 dark:bg-slate-900/50"
+              className="absolute inset-0 hidden translate-x-2 translate-y-2 rotate-1 rounded-2xl border border-blue-200/70 bg-white/60 shadow-md sm:block dark:border-blue-800/40 dark:bg-slate-900/50"
             />
           )}
           <article

@@ -128,13 +128,13 @@ export function Shell({
       <div className={`transition-[padding] duration-200 ${collapsed ? "md:ps-[100px]" : "md:ps-[284px]"}`}>
         <header className="sticky top-0 z-20 px-3 pt-3 md:pe-3">
           <div className="glass flex items-center gap-2 px-3 py-2" style={{ borderRadius: 20 }}>
-            <button className="btn btn-ghost btn-icon md:hidden" onClick={() => setDrawer(true)} aria-label="باز کردن منو"><Menu size={20} /></button>
-            <form action="/search" className="relative max-w-md flex-1" role="search">
+            <button className="btn btn-ghost btn-icon flex-none md:hidden" onClick={() => setDrawer(true)} aria-label="باز کردن منو"><Menu size={20} /></button>
+            <form action="/search" className="relative min-w-0 max-w-md flex-1" role="search">
               <Search size={17} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
-              <input name="q" value={q} onChange={(e) => setQ(e.target.value)} className="input !min-h-[40px] !ps-10" placeholder="جست‌وجو در منابع، آزمون‌ها، نکته‌ها…" aria-label="جست‌وجو" />
+              <input name="q" value={q} onChange={(e) => setQ(e.target.value)} className="input !min-h-[40px] !ps-10" placeholder="جست‌وجو…" aria-label="جست‌وجو" />
             </form>
-            <div className="flex-1" />
-            <div ref={popRef} className="relative flex items-center gap-1">
+            <div className="hidden flex-1 sm:block" />
+            <div ref={popRef} className="relative flex flex-none items-center gap-1">
               <ThemeToggle />
               <button className="btn btn-ghost btn-icon relative" onClick={openBell} aria-label="اعلان‌ها" aria-expanded={bell}><Bell size={19} /></button>
               {bell && (
@@ -174,16 +174,16 @@ export function Shell({
         <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-6 md:pe-6 md:pb-10">{children}</main>
       </div>
 
-      <nav aria-label="ناوبری موبایل" className="glass-float safe-b !fixed inset-x-3 bottom-3 z-30 flex justify-around p-1.5 md:hidden" style={{ borderRadius: 22 }}>
+      <nav aria-label="ناوبری موبایل" className="glass-float safe-b !fixed inset-x-3 bottom-3 z-30 flex justify-around gap-1 p-1.5 md:hidden" style={{ borderRadius: 22 }}>
         {mobileItems.map((it) => {
           const Icon = ICONS[it.icon] ?? FileText;
           return (
-            <Link prefetch={false} key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined} className="flex min-w-[64px] flex-col items-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-bold text-muted aria-[current=page]:bg-[var(--brand-soft)] aria-[current=page]:text-brand">
-              <Icon size={20} /><span>{it.label.replace("ChatGPT - ", "").replace("و نتایج", "")}</span>
+            <Link prefetch={false} key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1.5 py-1.5 text-[11px] font-bold text-muted aria-[current=page]:bg-[var(--brand-soft)] aria-[current=page]:text-brand">
+              <Icon size={20} /><span className="w-full truncate text-center">{it.label.replace("ChatGPT - ", "").replace("و نتایج", "")}</span>
             </Link>
           );
         })}
-        <button onClick={() => setDrawer(true)} className="flex min-w-[64px] flex-col items-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-bold text-muted"><Menu size={20} /><span>بیشتر</span></button>
+        <button onClick={() => setDrawer(true)} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1.5 py-1.5 text-[11px] font-bold text-muted"><Menu size={20} /><span>بیشتر</span></button>
       </nav>
       <span className="hidden">{fa(0)}</span>
     </div>
