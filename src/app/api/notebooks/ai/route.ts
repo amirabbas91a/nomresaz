@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { handler, HttpError, needFeature, needUser, rateLimit, readJson } from "@/lib/api";
+import { handler, HttpError, needFeature, needPerm, rateLimit, readJson } from "@/lib/api";
 import { aiText, isAiConfiguredAsync } from "@/lib/ai";
 
 export const maxDuration = 60;
@@ -27,7 +27,7 @@ const body = z.object({
 });
 
 export const POST = handler(async (req) => {
-  const user = await needUser();
+  const user = await needPerm("notebooks");
   await needFeature("notebook");
   rateLimit(`nbai:${user.id}`, 30, 10 * 60_000);
   if (!(await isAiConfiguredAsync())) {

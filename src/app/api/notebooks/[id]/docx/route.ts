@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { files, notebooks, subjects } from "@/db/schema";
-import { handler, HttpError, needFeature, needUser, rateLimit } from "@/lib/api";
+import { handler, HttpError, needFeature, needPerm, rateLimit } from "@/lib/api";
 import { buildNotebookDocx } from "@/lib/docx";
 import { formatJalali } from "@/lib/jalali";
 import { getSite } from "@/lib/settings";
@@ -9,7 +9,7 @@ import { getSite } from "@/lib/settings";
 const STYLES: Record<string, string> = { full: "کامل", summary: "خلاصه", exam: "مرور امتحانی", custom: "دلخواه" };
 
 export const POST = handler<{ params: Promise<{ id: string }> }>(async (_req, ctx) => {
-  const user = await needUser();
+  const user = await needPerm("notebooks");
   await needFeature("notebook");
   rateLimit(`docx:${user.id}`, 20, 10 * 60_000);
   const id = Number((await ctx.params).id);

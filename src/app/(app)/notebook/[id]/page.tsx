@@ -31,8 +31,8 @@ export default async function NotebookPage({ params }: { params: Promise<{ id: s
   ]);
 
   if (!nb) notFound();
-  const owner = nb.userId === user.id;
-  if (owner) {
+  const canEdit = nb.userId === user.id && hasPerm(user, "notebooks");
+  if (canEdit) {
     return (
       <>
         <PageHeader

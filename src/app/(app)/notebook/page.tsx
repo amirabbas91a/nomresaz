@@ -3,20 +3,21 @@ import { desc, eq } from "drizzle-orm";
 import { NotebookPen } from "lucide-react";
 import { db } from "@/db";
 import { notebooks, subjects, users } from "@/db/schema";
-import { requireUser } from "@/lib/auth";
+import { hasPerm, requireUser } from "@/lib/auth";
 import { gate } from "@/lib/gate";
 import { formatJalali } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 import { ActionButton } from "@/components/SimpleActions";
 import { Empty, PageHeader, StatusBadge } from "@/components/ui";
 
-export const metadata = { title: "نکته‌نامه‌ساز" };
+export const metadata = { title: "نکته‌نامه‌ها" };
 
 export default async function NotebookHome({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireUser();
   await gate("notebook");
   await ensureUpgradedSchema();
-  const tab = (await searchParams).tab === "published" ? "published" : "mine";
+  const canCreate = hasPerm(user, "notebooks");
+  const tab = canCreate && (await searchParams).tab !== "published" ? "mine" : "published";
   const rows = await db
     .select({ n: notebooks, sub: subjects.name, subImg: subjects.imageUrl, owner: users.name })
     .from(notebooks)
@@ -29,14 +30,20 @@ export default async function NotebookHome({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader
-        title="نکته‌نامه‌ساز هوشمند"
-        subtitle="با عکس از دفتر و جزوه، ضبط صدا یا تایپ، نکته‌نامه منظم بساز و خروجی Word و PDF بگیر"
-        actions={<ActionButton url="/api/notebooks" label="نکته‌نامه جدید" icon="plus" className="btn btn-primary" redirectTo="/notebook/{id}" />}
+        title={canCreate ? "نکته‌نامه‌ساز هوشمند" : "نکته‌نامه‌ها"}
+        subtitle={
+          canCreate
+            ? "با عکس از دفتر و جزوه، ضبط صدا یا تایپ، نکته‌نامه منظم بساز و خروجی Word و PDF بگیر"
+            : "نکته‌نامه‌های درسی منتشرشده توسط دبیران و مدیران"
+        }
+        actions={canCreate ? <ActionButton url="/api/notebooks" label="نکته‌نامه جدید" icon="plus" className="btn btn-primary" redirectTo="/notebook/{id}" /> : undefined}
       />
-      <div className="mb-5 flex gap-2">
-        <Link prefetch={false} href="/notebook" className="chip" aria-pressed={tab === "mine"}>نکته‌نامه‌های من</Link>
-        <Link prefetch={false} href="/notebook?tab=published" className="chip" aria-pressed={tab === "published"}>منتشرشده‌ها</Link>
-      </div>
+      {canCreate && (
+        <div className="mb-5 flex gap-2">
+          <Link prefetch={false} href="/notebook" className="chip" aria-pressed={tab === "mine"}>نکته‌نامه‌های من</Link>
+          <Link prefetch={false} href="/notebook?tab=published" className="chip" aria-pressed={tab === "published"}>منتشرشده‌ها</Link>
+        </div>
+      )}
       {rows.length === 0 ? (
         <Empty
           title={tab === "mine" ? "هنوز نکته‌نامه‌ای نساخته‌ای" : "نکته‌نامه منتشرشده‌ای وجود ندارد"}

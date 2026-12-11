@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Search, Sparkles, Trophy, Zap } from "lucide-react";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, hasPerm } from "@/lib/auth";
 import { getDisabledFeatures, getSite } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const QUICK = [
   { href: "/lessons", label: "درس‌خانه", icon: BookOpen, f: "", pub: false },
-  { href: "/notebook", label: "نکته‌نامه‌ساز", icon: NotebookPen, f: "notebook", pub: false },
+  { href: "/notebook?tab=published", label: "نکته‌نامه‌ها", icon: NotebookPen, f: "notebook", pub: false },
   { href: "/library", label: "کتابخانه", icon: Library, f: "library", pub: false },
   { href: "/exams", label: "آزمون آنلاین", icon: GraduationCap, f: "exams", pub: false },
   { href: "/assignments", label: "تکالیف", icon: ClipboardCheck, f: "assignments", pub: false },
@@ -22,6 +22,7 @@ const QUICK = [
 
 export default async function HomePage() {
   const [user, site, off] = await Promise.all([getCurrentUser(), getSite(), getDisabledFeatures()]);
+  const canBuildNotebook = hasPerm(user, "notebooks");
   return (
     <>
       <header className="topbar-wrap sticky top-0 z-30">
@@ -114,14 +115,19 @@ export default async function HomePage() {
         </section>
 
         <section className="mb-10 grid grid-cols-2 gap-2.5 sm:mb-14 sm:gap-3.5 md:grid-cols-4" aria-label="دسترسی سریع">
-          {QUICK.filter((q) => !q.f || !off.has(q.f)).map((q, i) => (
-            <Reveal key={q.href} delay={i * 0.04}>
-              <Link prefetch={false} href={user || q.pub ? q.href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-3.5 text-center sm:p-5">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand sm:h-12 sm:w-12"><q.icon size={22} /></span>
-                <span className="text-xs font-bold sm:text-sm">{q.label}</span>
-              </Link>
-            </Reveal>
-          ))}
+          {QUICK.filter((q) => !q.f || !off.has(q.f)).map((q, i) => {
+            const isNb = q.f === "notebook";
+            const href = isNb && canBuildNotebook ? "/notebook" : q.href;
+            const label = isNb && canBuildNotebook ? "نکته‌نامه‌ساز" : q.label;
+            return (
+              <Reveal key={q.href} delay={i * 0.04}>
+                <Link prefetch={false} href={user || q.pub ? href : "/login"} className="glass card-hover flex flex-col items-center gap-2 p-3.5 text-center sm:p-5">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand sm:h-12 sm:w-12"><q.icon size={22} /></span>
+                  <span className="text-xs font-bold sm:text-sm">{label}</span>
+                </Link>
+              </Reveal>
+            );
+          })}
         </section>
 
         <HomeSections user={user} off={off} />

@@ -300,25 +300,29 @@ export async function HomeSections({ user, off }: { user: SessionUser | null; of
       }
       case "notebooks": {
         if (off.has("notebook")) return null;
+        const canBuild = !!user && user.permissions.includes("notebooks");
+        if (!canBuild && !pub.notebooks.length) return null;
         return (
           <div key={s.key}>
-            <Card title={s.title || "نکته‌نامه"} more={user ? "/notebook" : "/login"}>
+            <Card title={s.title || "نکته‌نامه‌ها"} more={user ? (canBuild ? "/notebook" : "/notebook?tab=published") : "/login"}>
               <div className="grid gap-4">
-                <div className="glass flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand">
-                      <NotebookPen size={23} />
-                    </span>
-                    <div>
-                      <h3 className="m-0 font-extrabold">نکته‌نامه‌ساز هوشمند</h3>
-                      <p className="m-0 text-sm text-muted">با عکس از جزوه، ضبط صدا یا تایپ، نکته‌نامه منظم بساز و خروجی Word و PDF بگیر.</p>
+                {canBuild && (
+                  <div className="glass flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-[var(--brand-soft)] text-brand">
+                        <NotebookPen size={23} />
+                      </span>
+                      <div>
+                        <h3 className="m-0 font-extrabold">نکته‌نامه‌ساز هوشمند</h3>
+                        <p className="m-0 text-sm text-muted">با عکس از جزوه، ضبط صدا یا تایپ، نکته‌نامه منظم بساز و خروجی Word و PDF بگیر.</p>
+                      </div>
                     </div>
+                    <Link prefetch={false} href="/notebook" className="btn btn-primary w-full sm:w-auto">
+                      <Sparkles size={16} />
+                      ساخت نکته‌نامه جدید
+                    </Link>
                   </div>
-                  <Link prefetch={false} href={user ? "/notebook" : "/login"} className="btn btn-primary w-full sm:w-auto">
-                    <Sparkles size={16} />
-                    ساخت نکته‌نامه جدید
-                  </Link>
-                </div>
+                )}
                 {pub.notebooks.length > 0 && (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {pub.notebooks.map((n) => (

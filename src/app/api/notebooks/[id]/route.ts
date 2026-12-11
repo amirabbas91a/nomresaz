@@ -2,8 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { files, notebooks } from "@/db/schema";
-import { handler, HttpError, needFeature, needUser, readJson } from "@/lib/api";
-import { hasPerm } from "@/lib/auth";
+import { handler, HttpError, needFeature, needPerm, readJson } from "@/lib/api";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -18,7 +17,7 @@ const schema = z.object({
 });
 
 export const PUT = handler<Ctx>(async (req, ctx) => {
-  const user = await needUser();
+  const user = await needPerm("notebooks");
   await needFeature("notebook");
   await ensureUpgradedSchema();
   const id = Number((await ctx.params).id);
@@ -40,13 +39,12 @@ export const PUT = handler<Ctx>(async (req, ctx) => {
 });
 
 export const DELETE = handler<Ctx>(async (_req, ctx) => {
-  const user = await needUser();
+  await needPerm("notebooks");
   await ensureUpgradedSchema();
   const id = Number((await ctx.params).id);
-  const isMod = hasPerm(user, "notebooks");
   const [row] = await db
     .delete(notebooks)
-    .where(isMod ? eq(notebooks.id, id) : and(eq(notebooks.id, id), eq(notebooks.userId, user.id)))
+    .where(eq(notebooks.id, id))
     .returning({ f: notebooks.docxFileId });
   if (row?.f) await db.delete(files).where(eq(files.id, row.f));
   return { ok: true };
