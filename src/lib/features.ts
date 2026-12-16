@@ -25,7 +25,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "suggestions", label: "پیشنهادها و گزارش مشکل", description: "ارسال ناشناس یا با حساب و پاسخ مدیر.", status: "active", togglable: true, href: "/suggestions" },
   { key: "search", label: "جست‌وجوی سراسری", description: "جست‌وجو در محتوای مجاز برای هر کاربر.", status: "active", togglable: true, href: "/search" },
   { key: "ai", label: "دستیار ChatGPT - نمره‌ساز", description: "دستیار مدیریتی با ابزارهای امن سمت سرور. نیازمند OPENAI_API_KEY.", status: "needs_service", togglable: true, href: "/admin/assistant" },
-  { key: "bale_sync", label: "همگام‌سازی خودکار کانال بله", description: "ارسال به کانال با ربات رسمی پشتیبانی می‌شود؛ دریافت خودکار تکلیف از پیام‌های کانال توسعه نیافته است.", status: "dev", togglable: false },
+  { key: "bale_sync", label: "همگام‌سازی خودکار ربات بله", description: "دریافت خودکار پیام‌های کانال بله و هدایت مستقیم بر اساس هشتگ‌های موضوعی و هشتگ‌های درس.", status: "active", togglable: true, href: "/admin/bale" },
   { key: "pdf_export", label: "خروجی PDF نکته‌نامه", description: "هنوز پیاده‌سازی نشده؛ خروجی DOCX فعال است.", status: "dev", togglable: false },
   { key: "mfa", label: "ورود دومرحله‌ای مالک", description: "در این نسخه پشتیبانی نمی‌شود (نیازمند Supabase Auth یا سرویس TOTP).", status: "dev", togglable: false },
 ];

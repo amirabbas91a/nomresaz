@@ -85,6 +85,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/users", label: "کاربران و نقش‌ها", icon: "users", perm: "users" },
       { href: "/admin/appearance", label: "ظاهر و صفحه اصلی", icon: "palette", perm: "appearance" },
       { href: "/admin/features", label: "مرکز قابلیت‌ها", icon: "toggle", perm: "settings" },
+      { href: "/admin/bale", label: "ربات و هشتگ‌های بله", icon: "bot", perm: "settings" },
       { href: "/admin/audit", label: "ثبت رویدادها", icon: "shield", perm: "audit" },
     ],
   },
