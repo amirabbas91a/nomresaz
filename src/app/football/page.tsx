@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowRight, Calendar, Film, Newspaper, Trophy, Users } from "lucide-react";
+import { ArrowRight, Calendar, Newspaper, Trophy, Users } from "lucide-react";
 import { db } from "@/db";
 import { footballItems, footballLeagues, footballMatches } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { fa, formatJalali } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
+import { MarkdownView } from "@/components/MarkdownView";
 import { Empty } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -91,8 +92,14 @@ export default async function FootballPage({ searchParams }: { searchParams: Pro
                       <span className="text-xs text-faint">{formatJalali(it.publishedAt ?? it.createdAt)}</span>
                     </div>
                     <h3 className="m-0 font-extrabold">{it.title}</h3>
-                    {it.summary && <p className="mb-0 mt-2 text-sm text-muted">{it.summary}</p>}
-                    {it.body && <p className="mb-0 mt-2 line-clamp-4 whitespace-pre-line text-sm leading-7">{it.body}</p>}
+                    {it.summary && it.summary.trim() !== it.body.trim() && (
+                      <p className="mb-0 mt-2 text-sm text-muted">{it.summary}</p>
+                    )}
+                    {it.body && (
+                      <div className="mb-0 mt-2 line-clamp-5 text-sm leading-7 text-muted [&_.prose-fa]:text-sm [&_.prose-fa]:leading-7 [&_.prose-fa_p]:m-0">
+                        <MarkdownView text={it.body} />
+                      </div>
+                    )}
                     {it.licenseNote && <div className="mt-auto pt-3 text-[11px] text-faint">منبع: {it.licenseNote}</div>}
                   </div>
                 </article>
