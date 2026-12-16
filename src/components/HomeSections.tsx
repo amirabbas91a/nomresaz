@@ -414,10 +414,14 @@ export async function HomeSections({ user, off }: { user: SessionUser | null; of
             <Card title={s.title} more="/calendar">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {pub.events.map((e) => (
-                  <div key={e.id} className="glass p-5" style={{ borderInlineStart: `4px solid ${e.color ?? "var(--brand)"}` }}>
-                    <CalendarDays size={18} className="text-brand" />
-                    <h3 className="m-0 mt-1 text-sm font-extrabold">{e.title}</h3>
-                    <div className="mt-1 text-xs text-muted">{formatJalali(e.starts_at, true)}</div>
+                  <div key={e.id} className="glass card-hover flex items-start gap-3 p-4" style={{ borderInlineStart: `3px solid ${e.color ?? "var(--brand)"}` }}>
+                    <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-[var(--brand-soft)] text-brand2">
+                      <CalendarDays size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="m-0 line-clamp-2 text-sm font-extrabold leading-6">{e.title.replace(/^[-–—]\s*/, "")}</h3>
+                      <div className="mt-1 text-xs text-muted">{formatJalali(e.starts_at, true)}</div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -492,13 +496,20 @@ export async function HomeSections({ user, off }: { user: SessionUser | null; of
         return (
           <div key={s.key}>
             <Card title={s.title}>
-              <a href={baleUrl} target="_blank" rel="noopener noreferrer" className="glass card-hover flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                <div>
-                  <h3 className="m-0 font-extrabold">کانال نمره‌ساز در بله</h3>
-                  <p className="m-0 text-sm text-muted">اطلاعیه‌ها و نکته‌نامه‌ها را در کانال @moaalem2 دنبال کنید.</p>
+              <a href={baleUrl} target="_blank" rel="noopener noreferrer" className="glass card-hover flex flex-wrap items-center justify-between gap-4 p-5">
+                <div className="flex items-center gap-3.5">
+                  <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[var(--teal-soft)] text-teal">
+                    <Send size={20} />
+                  </span>
+                  <div>
+                    <h3 className="m-0 text-base font-extrabold">کانال رسمی نمره‌ساز در بله</h3>
+                    <p className="m-0 mt-0.5 text-sm text-muted">
+                      اطلاعیه‌ها، جزوه‌ها و نکته‌نامه‌ها را در کانال <span dir="ltr" className="inline-block font-mono text-brand2">@moaalem2</span> دنبال کنید.
+                    </p>
+                  </div>
                 </div>
                 <span className="btn btn-primary w-full sm:w-auto">
-                  <Send size={17} />
+                  <Send size={16} />
                   عضویت در کانال
                 </span>
               </a>

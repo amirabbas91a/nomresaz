@@ -1,29 +1,19 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Search, Target, Trophy } from "lucide-react";
+import {
+  ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Sparkles, Target, Trophy,
+} from "lucide-react";
 import { db } from "@/db";
 import { getCurrentUser, hasPerm } from "@/lib/auth";
 import { fa } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getDisabledFeatures, getSite } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { HomeSections } from "@/components/HomeSections";
 import { HeroShowcase } from "@/components/HeroShowcase";
+import { LandingTopbar } from "@/components/LandingTopbar";
 
 export const dynamic = "force-dynamic";
-
-const QUICK = [
-  { href: "/lessons", label: "درس‌خانه", desc: "درس‌نامه‌های ساختاریافته و تمرکز مطالعه", icon: BookOpen, f: "", pub: false },
-  { href: "/exams", label: "آزمون آنلاین", desc: "تصحیح خودکار و تحلیل عملکرد", icon: GraduationCap, f: "exams", pub: false },
-  { href: "/library", label: "کتابخانه", desc: "جزوه، PDF و نمونه سؤال", icon: Library, f: "library", pub: false },
-  { href: "/assignments", label: "تکالیف", desc: "تحویل آنلاین و بازخورد معلم", icon: ClipboardCheck, f: "assignments", pub: false },
-  { href: "/planner", label: "برنامه مطالعاتی", desc: "اهداف روزانه و تایمر تمرکز", icon: Target, f: "", pub: false },
-  { href: "/tutor", label: "دستیار هوشمند", desc: "رفع اشکال مرحله‌به‌مرحله درسی", icon: Bot, f: "ai", pub: false },
-  { href: "/notebook?tab=published", label: "نکته‌نامه‌ها", desc: "نکته‌نامه‌های منتشرشده درسی", icon: NotebookPen, f: "notebook", pub: false },
-  { href: "/football", label: "لذت فوتبال", desc: "اخبار، جدول لیگ و نتایج مسابقات", icon: Trophy, f: "", pub: true },
-  { href: "/help", label: "راهنما", desc: "آموزش استفاده از بخش‌های سایت", icon: HelpCircle, f: "", pub: true },
-];
 
 export default async function HomePage() {
   await ensureUpgradedSchema();
@@ -44,79 +34,94 @@ export default async function HomePage() {
   ]);
 
   const canBuildNotebook = hasPerm(user, "notebooks");
+
+  const flagship = [
+    {
+      href: "/lessons",
+      label: "درس‌خانه هوشمند",
+      desc: "درس‌نامه‌های ساختاریافته، فهرست مطالب، فرمول‌ها و ذخیره پیشرفت مطالعه.",
+      icon: BookOpen,
+      tone: "text-brand2 bg-[var(--brand-soft)]",
+      f: "",
+      pub: false,
+    },
+    {
+      href: "/exams",
+      label: "آزمون آنلاین و تحلیل",
+      desc: "تایمر دقیق، نشان‌گذاری سؤال‌ها، تصحیح خودکار و نمودار عملکرد.",
+      icon: GraduationCap,
+      tone: "text-teal bg-[var(--teal-soft)]",
+      f: "exams",
+      pub: false,
+    },
+    {
+      href: "/planner",
+      label: "برنامه‌ریز مطالعاتی",
+      desc: "برنامه روزانه و هفتگی شمسی، تایمر تمرکز و پیگیری هدف مطالعه.",
+      icon: Target,
+      tone: "text-violet bg-[var(--violet-soft)]",
+      f: "",
+      pub: false,
+    },
+  ].filter((q) => !q.f || !off.has(q.f));
+
+  const secondary = [
+    { href: "/library", label: "کتابخانه منابع", desc: "PDF، جزوه و نمونه سؤال", icon: Library, f: "library", pub: false },
+    { href: "/assignments", label: "تکالیف", desc: "ارسال پاسخ و بازخورد معلم", icon: ClipboardCheck, f: "assignments", pub: false },
+    { href: "/tutor", label: "دستیار هوشمند", desc: "رفع اشکال مرحله‌به‌مرحله", icon: Bot, f: "ai", pub: false },
+    { href: canBuildNotebook ? "/notebook" : "/notebook?tab=published", label: canBuildNotebook ? "نکته‌نامه‌ساز" : "نکته‌نامه‌ها", desc: "جزوه‌های منتخب درسی", icon: NotebookPen, f: "notebook", pub: false },
+    { href: "/football", label: "لذت فوتبال", desc: "اخبار، جدول لیگ و نتایج", icon: Trophy, f: "", pub: true },
+    { href: "/help", label: "راهنما و آموزش", desc: "آشنایی با امکانات سایت", icon: HelpCircle, f: "", pub: true },
+  ].filter((q) => !q.f || !off.has(q.f));
+
   const liveStats = [
     { label: "درس فعال", value: countsRes.subjects },
-    { label: "درس‌نامه منتشرشده", value: countsRes.lessons },
-    { label: "منبع کتابخانه", value: countsRes.resources },
-    { label: "آزمون آنلاین", value: countsRes.exams },
+    { label: "درس‌نامه", value: countsRes.lessons },
+    { label: "منبع درسی", value: countsRes.resources },
+    { label: "آزمون", value: countsRes.exams },
   ].filter((s) => s.value > 0);
 
   return (
     <>
-      <header className="topbar-wrap sticky top-0 z-30">
-        <div className="glass-float topbar mx-auto flex max-w-[1200px] items-center justify-between">
-          <Link href="/" aria-label={site.siteName} className="topbar-logo flex items-center">
-            <Logo name={site.siteName} />
-          </Link>
-          <div className="hidden items-center gap-1 lg:flex">
-            <Link prefetch={false} href={user ? "/lessons" : "/login"} className="btn btn-ghost btn-sm">درس‌خانه</Link>
-            {!off.has("library") && <Link prefetch={false} href={user ? "/library" : "/login"} className="btn btn-ghost btn-sm">کتابخانه</Link>}
-            {!off.has("exams") && <Link prefetch={false} href={user ? "/exams" : "/login"} className="btn btn-ghost btn-sm">آزمون‌ها</Link>}
-            <Link prefetch={false} href="/football" className="btn btn-ghost btn-sm">لذت فوتبال</Link>
-            <Link prefetch={false} href="/help" className="btn btn-ghost btn-sm">راهنما</Link>
-          </div>
-          <nav className="flex items-center" aria-label="ناوبری اصلی">
-            {!off.has("search") && (
-              <>
-                <span className="topbar-search-icon">
-                  <Link href="/search" className="btn btn-ghost btn-icon" aria-label="جست‌وجو"><Search size={18} /></Link>
-                </span>
-                <span className="topbar-search-text">
-                  <Link href="/search" className="btn btn-ghost btn-sm">جست‌وجو</Link>
-                </span>
-              </>
-            )}
-            <ThemeToggle />
-            {user ? (
-              <Link href="/dashboard" className="btn btn-primary btn-sm">داشبورد</Link>
-            ) : (
-              <>
-                <Link href="/login" className="btn btn-ghost btn-sm">ورود</Link>
-                <Link href="/register" className="btn btn-primary btn-sm">ثبت‌نام</Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+      <LandingTopbar
+        siteName={site.siteName}
+        loggedIn={!!user}
+        hideLibrary={off.has("library")}
+        hideExams={off.has("exams")}
+        hideSearch={off.has("search")}
+      />
 
       <main id="main-content" className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-5">
-        <section className="relative grid items-center gap-9 py-8 sm:py-14 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:py-20">
+        <section className="relative grid items-center gap-7 py-6 sm:py-12 lg:grid-cols-[1.12fr_1fr] lg:gap-12 lg:py-20">
           <div className="fade-up">
-            <p className="m-0 mb-3 text-xs font-bold text-teal sm:text-sm">{site.tagline}</p>
-            <h1 className="m-0 text-[2rem] font-extrabold leading-[1.28] tracking-tight text-ink sm:text-4xl lg:text-[3.25rem]">
+            <span className="badge badge-info mb-3.5 inline-flex items-center gap-1.5 !px-3 !py-1 text-xs">
+              <Sparkles size={13} />
+              {site.tagline}
+            </span>
+            <h1 className="m-0 text-[1.9rem] font-extrabold leading-[1.26] tracking-tight text-ink sm:text-[2.6rem] lg:text-[3.35rem]">
               {site.heroTitle}
             </h1>
-            <p className="mb-7 mt-4 max-w-[54ch] text-base leading-8 text-muted sm:text-lg">
+            <p className="mb-5 mt-3.5 max-w-[54ch] text-sm leading-8 text-muted sm:mb-7 sm:mt-4 sm:text-[17px]">
               {site.heroText}
             </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
-              <Link href={user ? "/dashboard" : "/register"} className="btn btn-primary !min-h-[48px] !px-6 !text-[15px]">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <Link href={user ? "/dashboard" : "/register"} className="btn btn-primary !min-h-[44px] flex-1 !px-5 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
                 {user ? "ورود به داشبورد" : "ساخت حساب رایگان"}
-                <ArrowLeft size={18} />
+                <ArrowLeft size={17} />
               </Link>
               {!off.has("library") && (
-                <Link href={user ? "/library" : "/login"} className="btn !min-h-[48px] !px-6 !text-[15px]">
-                  ورود به منابع درسی
+                <Link href={user ? "/library" : "/login"} className="btn !min-h-[44px] flex-1 !px-4 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
+                  ورود به منابع
                 </Link>
               )}
             </div>
 
             {liveStats.length > 0 && (
-              <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--glass-border)] pt-5 sm:flex sm:flex-wrap sm:gap-8">
-                {liveStats.map((s) => (
-                  <div key={s.label}>
-                    <dt className="text-xs text-faint">{s.label}</dt>
-                    <dd className="m-0 text-xl font-extrabold text-ink sm:text-2xl">{fa(s.value)}</dd>
+              <dl className="glass-2 mt-6 grid grid-cols-3 gap-2 p-3 sm:mt-8 sm:inline-grid sm:grid-flow-col sm:gap-6 sm:px-5 sm:py-3.5">
+                {liveStats.slice(0, 3).map((s) => (
+                  <div key={s.label} className="text-center sm:text-start">
+                    <dd className="m-0 text-lg font-extrabold text-ink sm:text-xl">{fa(s.value)}</dd>
+                    <dt className="text-[11px] text-faint sm:text-xs">{s.label}</dt>
                   </div>
                 ))}
               </dl>
@@ -126,53 +131,83 @@ export default async function HomePage() {
           <HeroShowcase />
         </section>
 
-        <section className="mb-12 sm:mb-16" aria-label="امکانات پلتفرم">
-          <div className="mb-4 flex items-end justify-between gap-2">
-            <h2 className="m-0 text-lg font-extrabold sm:text-xl">همه ابزارهای یادگیری در یک فضا</h2>
-            {!user && <Link href="/register" className="text-xs font-bold text-brand2 sm:text-sm">شروع کنید</Link>}
+        {/* Hierarchical Bento Feature Grid */}
+        <section className="mb-12 grid gap-4 sm:mb-16" aria-label="امکانات پلتفرم">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 className="m-0 text-lg font-extrabold sm:text-xl">همه ابزارهای یادگیری در یک فضا</h2>
+              <p className="m-0 mt-0.5 text-xs text-muted sm:text-sm">طراحی‌شده برای مطالعه متمرکز، سنجش دقیق و پیشرفت روزانه</p>
+            </div>
+            {!user && <Link href="/register" className="text-xs font-bold text-brand2 sm:text-sm">شروع رایگان</Link>}
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
-            {QUICK.filter((q) => !q.f || !off.has(q.f)).map((q) => {
-              const isNb = q.f === "notebook";
-              const href = isNb && canBuildNotebook ? "/notebook" : q.href;
-              const label = isNb && canBuildNotebook ? "نکته‌نامه‌ساز" : q.label;
-              return (
-                <Link
-                  prefetch={false}
-                  key={q.href}
-                  href={user || q.pub ? href : "/login"}
-                  className="glass card-hover flex items-start gap-3 p-4 sm:p-5"
-                >
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[var(--brand-soft)] text-brand2 sm:h-11 sm:w-11">
-                    <q.icon size={20} />
+
+          {/* Flagship 3-column tier */}
+          <div className="grid gap-3.5 sm:grid-cols-3">
+            {flagship.map((item) => (
+              <Link
+                prefetch={false}
+                key={item.href}
+                href={user || item.pub ? item.href : "/login"}
+                className="glass card-hover group flex flex-col justify-between gap-4 p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className={`grid h-11 w-11 flex-none place-items-center rounded-2xl ${item.tone}`}>
+                    <item.icon size={21} />
                   </span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold sm:text-[15px]">{label}</div>
-                    <p className="m-0 mt-0.5 hidden text-xs leading-6 text-muted sm:block">{q.desc}</p>
-                  </div>
-                </Link>
-              );
-            })}
+                  <ArrowLeft size={16} className="text-faint transition-transform group-hover:-translate-x-1 group-hover:text-ink" />
+                </div>
+                <div>
+                  <h3 className="m-0 text-base font-extrabold">{item.label}</h3>
+                  <p className="m-0 mt-1 text-xs leading-6 text-muted sm:text-sm">{item.desc}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Secondary 3x2 / 2x3 balanced tier (zero orphan slots) */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {secondary.map((item) => (
+              <Link
+                prefetch={false}
+                key={item.href}
+                href={user || item.pub ? item.href : "/login"}
+                className="glass card-hover flex items-center gap-3 p-3.5 sm:p-4"
+              >
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-brand2">
+                  <item.icon size={19} />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold sm:text-sm">{item.label}</div>
+                  <div className="hidden truncate text-xs text-muted sm:block">{item.desc}</div>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
 
         <HomeSections user={user} off={off} />
       </main>
 
-      <footer className="border-t border-[var(--glass-border)] py-8">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 text-center text-sm text-muted sm:flex-row sm:px-5 sm:text-start">
-          <div className="flex items-center gap-3">
+      <footer className="border-t border-[var(--glass-border)] bg-white/[0.015] py-10">
+        <div className="mx-auto grid max-w-[1200px] gap-8 px-4 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-5">
+          <div className="grid content-start gap-2.5">
             <Logo name={site.siteName} compact />
-            <div>
-              <div className="font-bold text-ink">{site.siteName}</div>
-              <div className="text-xs text-faint">{site.tagline}</div>
-            </div>
+            <p className="m-0 max-w-sm text-xs leading-7 text-muted sm:text-sm">
+              {site.siteName} — {site.tagline}. پلتفرم هوشمند یادگیری، آزمون، برنامه‌ریزی و منابع درسی.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm">
-            <Link href="/help" className="hover:text-ink">راهنما</Link>
-            <Link href="/football" className="hover:text-ink">لذت فوتبال</Link>
+          <div className="grid content-start gap-2 text-xs sm:text-sm">
+            <div className="font-extrabold text-ink">بخش‌های اصلی</div>
+            <Link href={user ? "/lessons" : "/login"} className="text-muted hover:text-ink">درس‌خانه</Link>
+            <Link href={user ? "/exams" : "/login"} className="text-muted hover:text-ink">آزمون‌های آنلاین</Link>
+            <Link href={user ? "/planner" : "/login"} className="text-muted hover:text-ink">برنامه‌ریز مطالعاتی</Link>
+          </div>
+          <div className="grid content-start gap-2 text-xs sm:text-sm">
+            <div className="font-extrabold text-ink">ارتباط و راهنما</div>
+            <Link href="/help" className="text-muted hover:text-ink">مرکز راهنما</Link>
+            <Link href="/football" className="text-muted hover:text-ink">لذت فوتبال</Link>
             <a href="https://ble.ir/moaalem2" target="_blank" rel="noopener noreferrer" className="font-bold text-brand2">
-              کانال بله @moaalem2
+              کانال بله <span dir="ltr" className="inline-block font-mono">@moaalem2</span>
             </a>
           </div>
         </div>

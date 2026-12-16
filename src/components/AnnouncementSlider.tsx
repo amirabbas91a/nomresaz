@@ -71,10 +71,10 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
-              className="btn btn-ghost btn-sm"
+              className="btn btn-sm"
               aria-label={paused ? "ادامه حرکت خودکار" : "توقف حرکت خودکار"}
             >
-              {paused ? <Play size={15} /> : <Pause size={15} />}
+              {paused ? <Play size={14} /> : <Pause size={14} />}
               <span className="hidden sm:inline">{paused ? "ادامه" : "توقف"}</span>
             </button>
             <button type="button" onClick={prev} className="btn btn-icon btn-sm" aria-label="اطلاعیه قبلی">
@@ -88,62 +88,58 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
       </div>
 
       {/* Main 3D A4 Magazine Stage */}
-      <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,360px)_1fr] lg:gap-6">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-7">
         {/* Vertical A4 Sheet */}
         <Link
           prefetch={false}
           href={`/announcements/${cur.id}`}
           key={cur.id}
-          className="group relative mx-auto block w-full max-w-[250px] transition-transform duration-300 hover:-translate-y-1.5 sm:max-w-[330px]"
+          className="group relative mx-auto block w-full max-w-[260px] transition-transform duration-300 hover:-translate-y-1.5 sm:max-w-[320px]"
           style={{ perspective: "1200px" }}
         >
           {count > 1 && (
             <div
               aria-hidden
-              className="absolute inset-0 hidden translate-x-2 translate-y-2 rotate-1 rounded-2xl border border-blue-200/70 bg-white/60 shadow-md sm:block dark:border-blue-800/40 dark:bg-slate-900/50"
+              className="absolute inset-0 hidden translate-x-2 translate-y-2 rotate-1 rounded-2xl border border-white/10 bg-white/[0.04] shadow-md sm:block"
             />
           )}
-          <article className="relative flex aspect-[210/297] w-full flex-col overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-b from-white via-blue-50/30 to-white shadow-[0_20px_50px_-15px_rgba(35,88,232,0.28)] transition-all duration-300 group-hover:shadow-[0_26px_60px_-12px_rgba(35,88,232,0.38)] dark:border-blue-500/30 dark:from-[#0f1b3d] dark:via-[#102048] dark:to-[#0a1430]">
-            {/* Top Blue Header Ribbon */}
-            <div className="flex items-center justify-between bg-gradient-to-l from-[#1d4ed8] to-[#2563eb] px-3.5 py-2 text-white sm:px-4 sm:py-2.5">
-              <span className="text-[11px] font-extrabold tracking-wide sm:text-xs">اطلاعیه رسمی نمره‌ساز</span>
-              <span className="text-[10px] opacity-90 sm:text-[11px]">{cur.dateLabel}</span>
-            </div>
-
-            {cover ? (
-              <div className="relative flex-1 overflow-hidden bg-blue-50/40 dark:bg-slate-950/30">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cover} alt={cur.title || "اطلاعیه"} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                {(cur.title || cur.pinned) && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-3.5 pt-8 text-white sm:p-4 sm:pt-10">
-                    {cur.pinned && (
-                      <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
-                        <Pin size={11} /> ویژه
-                      </span>
-                    )}
-                    {cur.title && <h3 className="m-0 line-clamp-2 text-sm font-extrabold leading-6 sm:text-base">{cur.title}</h3>}
-                  </div>
-                )}
+          <article className="relative flex aspect-[210/297] w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-[#13224a] via-[#0e1a3a] to-[#0a132b] p-1.5 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.65)] transition-all duration-300">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+              <div className="flex items-center justify-between bg-gradient-to-l from-[#1d4ed8] to-[#2563eb] px-3.5 py-2 text-white">
+                <span className="text-[11px] font-extrabold">اطلاعیه رسمی نمره‌ساز</span>
+                <span className="text-[10px] opacity-90">{cur.dateLabel}</span>
               </div>
-            ) : (
-              <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                <div>
+
+              {cover ? (
+                <div className="relative flex-1 overflow-hidden bg-slate-950/60">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={cover} alt={cur.title || "اطلاعیه"} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                   {cur.pinned && (
-                    <span className="badge badge-warn mb-2.5 sm:mb-3">
-                      <Pin size={12} /> اطلاعیه ویژه
+                    <span className="absolute end-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950 shadow">
+                      <Pin size={11} /> ویژه
                     </span>
                   )}
-                  <h3 className="m-0 text-base font-extrabold leading-7 text-[#0f172a] sm:text-xl sm:leading-8 dark:text-white">
-                    {cur.title || "اطلاعیه جدید"}
-                  </h3>
-                  {cur.body && <p className="mt-2.5 line-clamp-6 whitespace-pre-line text-xs leading-6 text-slate-600 sm:mt-3 sm:text-sm sm:leading-7 dark:text-slate-300">{cur.body}</p>}
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-blue-100 pt-3 text-xs font-bold text-[#2563eb] dark:border-blue-800/40 dark:text-blue-300">
-                  <span>مشاهده برگه کامل</span>
-                  <span>←</span>
+              ) : (
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                  <div>
+                    {cur.pinned && (
+                      <span className="badge badge-warn mb-2.5">
+                        <Pin size={12} /> اطلاعیه ویژه
+                      </span>
+                    )}
+                    <h3 className="m-0 text-base font-extrabold leading-7 text-ink sm:text-xl sm:leading-8">
+                      {cur.title || "اطلاعیه جدید"}
+                    </h3>
+                    {cur.body && <p className="mt-2.5 line-clamp-6 whitespace-pre-line text-xs leading-6 text-muted sm:text-sm sm:leading-7">{cur.body}</p>}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs font-bold text-brand2">
+                    <span>مشاهده برگه کامل</span>
+                    <span>←</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </article>
         </Link>
 
@@ -155,22 +151,22 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
                 key={it.id}
                 type="button"
                 onClick={() => setIdx(i)}
-                className={`h-1.5 rounded-full transition-all ${i === activeIdx ? "w-5 bg-[var(--brand)]" : "w-1.5 bg-[var(--glass-border)]"}`}
+                className={`h-1.5 rounded-full transition-all ${i === activeIdx ? "w-5 bg-[var(--brand-2)]" : "w-1.5 bg-white/20"}`}
               />
             ))}
           </div>
         )}
 
         {/* Preview list & Thumbnails */}
-        <div className="grid min-w-0 gap-3">
-          <div className="glass p-4 md:p-5">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-brand">{cur.dateLabel}</span>
+        <div className="grid min-w-0 content-start gap-4">
+          <div className="glass p-5 md:p-6">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-teal">{cur.dateLabel}</span>
               {cur.pinned && <span className="badge badge-warn">برجسته</span>}
             </div>
             <h3 className="m-0 text-base font-extrabold sm:text-lg md:text-xl">{cur.title || "اطلاعیه مدرسه"}</h3>
-            {cur.body && <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-7 text-muted">{cur.body}</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
+            {cur.body && <p className="mt-2.5 line-clamp-4 whitespace-pre-line text-sm leading-7 text-muted">{cur.body}</p>}
+            <div className="mt-5 flex flex-wrap gap-2">
               <Link prefetch={false} href={`/announcements/${cur.id}`} className="btn btn-primary btn-sm">
                 باز کردن صفحه اطلاعیه
               </Link>
@@ -181,7 +177,7 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
           </div>
 
           {count > 1 && (
-            <div className="flex snap-x gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-2.5 sm:overflow-visible sm:pb-0 md:grid-cols-5">
+            <div className="flex snap-x gap-2.5 overflow-x-auto pb-1">
               {items.map((it, i) => {
                 const thumb = it.coverImageUrl || it.imageUrl;
                 const active = i === activeIdx;
@@ -190,10 +186,10 @@ export function AnnouncementSlider({ items }: { items: SliderAnnouncement[] }) {
                     key={it.id}
                     type="button"
                     onClick={() => setIdx(i)}
-                    className={`group relative w-[72px] flex-none snap-start overflow-hidden rounded-xl border p-1.5 text-start transition sm:w-auto ${
+                    className={`group relative w-[74px] flex-none snap-start overflow-hidden rounded-xl border p-1 text-start transition sm:w-[84px] ${
                       active
-                        ? "border-[var(--brand)] bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]/30"
-                        : "border-[var(--glass-border)] bg-[var(--glass-bg)] opacity-75 hover:opacity-100"
+                        ? "border-[var(--brand-2)] bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]/30"
+                        : "border-white/10 bg-white/[0.03] opacity-70 hover:opacity-100"
                     }`}
                   >
                     <div className="aspect-[210/297] w-full overflow-hidden rounded-lg bg-white dark:bg-slate-900">

@@ -57,6 +57,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             type={showPw ? "text" : "password"}
             dir="ltr"
             className="input ltr !pl-10 !pr-10 text-left"
+            placeholder="••••••••"
             autoComplete={reg ? "new-password" : "current-password"}
             required
           />
@@ -78,7 +79,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </button>
       <p className="m-0 text-center text-sm text-muted">
         {reg ? "حساب دارید؟ " : "حساب ندارید؟ "}
-        <Link href={reg ? "/login" : "/register"} className="font-bold text-brand">{reg ? "وارد شوید" : "ثبت‌نام کنید"}</Link>
+        <Link href={reg ? "/login" : "/register"} className="font-bold text-brand2 underline underline-offset-4">{reg ? "وارد شوید" : "ثبت‌نام کنید"}</Link>
       </p>
     </form>
   );
