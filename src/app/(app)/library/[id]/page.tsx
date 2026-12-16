@@ -66,6 +66,10 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/files/${r.fileId}`} alt={r.title} className="mx-auto max-h-[80vh] rounded-xl object-contain" />
         </div>
+      ) : r.fileId && mime?.startsWith("video/") ? (
+        <div className="glass-solid p-4">
+          <video src={`/api/files/${r.fileId}`} controls playsInline preload="metadata" className="mx-auto max-h-[75vh] w-full rounded-xl bg-black" />
+        </div>
       ) : r.externalUrl ? (
         <div className="glass-solid p-6 text-center">
           <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">باز کردن منبع</a>

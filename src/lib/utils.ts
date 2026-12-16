@@ -32,3 +32,16 @@ export function slugify(s: string) {
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
+
+export function isSafeUrl(raw: string | null | undefined, allowRelative = true): boolean {
+  if (!raw) return true;
+  const s = raw.trim();
+  if (!s) return true;
+  if (allowRelative && s.startsWith("/") && !s.startsWith("//")) return true;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiConversations, aiMessages, type PendingAction } from "@/db/schema";
 import { handler, HttpError, needFeature, needPerm, rateLimit, readJson } from "@/lib/api";
-import { aiConfigured, chatCompletion } from "@/lib/ai";
+import { chatCompletion, isAiConfiguredAsync } from "@/lib/ai";
 import { toolsFor, toOpenAiTools } from "@/lib/ai-tools";
 import { logAudit } from "@/lib/audit";
 
@@ -25,7 +25,7 @@ export const POST = handler(async (req) => {
   const user = await needPerm("ai");
   await needFeature("ai");
   rateLimit(`ai:${user.id}`, 40, 10 * 60_000);
-  if (!aiConfigured()) throw new HttpError(503, "دستیار پیکربندی نشده است. متغیر محیطی OPENAI_API_KEY را در سرور تنظیم کنید.");
+  if (!(await isAiConfiguredAsync())) throw new HttpError(503, "دستیار پیکربندی نشده است. کلید API هوش مصنوعی را در مرکز قابلیت‌ها یا متغیر محیطی OPENAI_API_KEY تنظیم کنید.");
   const b = body.parse(await readJson(req));
 
   let convId = b.conversationId;

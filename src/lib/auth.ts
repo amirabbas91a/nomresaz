@@ -59,6 +59,7 @@ export type SessionUser = {
   roleName: string;
   grade: string;
   leaderboardVisible: boolean;
+  avatarUrl: string | null;
   isOwner: boolean;
   permissions: string[];
 };
@@ -84,6 +85,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     roleName: row.roleName ?? row.u.roleKey,
     grade: row.u.grade,
     leaderboardVisible: row.u.leaderboardVisible,
+    avatarUrl: row.u.avatarUrl ?? null,
     isOwner,
     permissions: isOwner ? ALL_PERMS : (row.perms ?? []),
   };

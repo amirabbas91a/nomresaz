@@ -144,10 +144,40 @@ export function ProfileForm({ name, grade, bio: initBio, avatarUrl: initAvatar, 
         <button className="btn btn-primary w-fit" disabled={busy}>{busy && <Loader2 size={17} className="spin" />}ذخیره تغییرات</button>
       </form>
 
+      {/* Appearance */}
+      <section className="glass-solid grid gap-3 p-6">
+        <div className="font-extrabold text-sm">تنظیمات ظاهری</div>
+        <p className="m-0 text-xs text-muted">حالت تاریک به‌عنوان طراحی اصلی نمره‌ساز پیشنهاد می‌شود.</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              document.documentElement.dataset.theme = "dark";
+              localStorage.setItem("nm-theme", "dark");
+              toast("ok", "حالت تاریک فعال شد.");
+            }}
+          >
+            حالت تاریک (اصلی)
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              document.documentElement.dataset.theme = "light";
+              localStorage.setItem("nm-theme", "light");
+              toast("ok", "حالت روشن فعال شد.");
+            }}
+          >
+            حالت روشن
+          </button>
+        </div>
+      </section>
+
       {/* Active Sessions */}
       <section className="glass-solid grid gap-3 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-extrabold"><Shield size={17} className="text-brand" />نشست‌های فعال ({sessions.length})</div>
+          <div className="flex items-center gap-2 font-extrabold"><Shield size={17} className="text-brand2" />نشست‌های فعال ({sessions.length.toLocaleString("fa-IR")})</div>
           {sessions.length > 1 && (
             <button type="button" className="btn btn-sm btn-danger" onClick={revokeOthers}><LogOut size={14} />خروج از سایر دستگاه‌ها</button>
           )}

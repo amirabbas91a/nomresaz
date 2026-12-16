@@ -37,6 +37,16 @@ function blockToDocx(b: Block): (Paragraph | Table)[] {
       return [para(runs(b.runs))];
     case "quote":
       return [para(runs(b.runs, 24, { color: "334155" }), { indent: { start: 360 }, border: { right: { style: BorderStyle.SINGLE, size: 18, color: "2563EB", space: 8 } } })];
+    case "code":
+    case "math":
+      return [
+        new Paragraph({
+          bidirectional: false,
+          alignment: b.type === "math" ? AlignmentType.CENTER : AlignmentType.LEFT,
+          spacing: { before: 120, after: 120 },
+          children: [new TextRun({ text: b.text, font: "Courier New", size: 22, color: "0F172A" })],
+        }),
+      ];
     case "ul":
       return b.items.map((it) => para(runs(it), { numbering: { reference: "bullets", level: 0 } }));
     case "ol":

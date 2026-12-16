@@ -43,7 +43,7 @@ export const users = pgTable(
     avatarUrl: text("avatar_url"),
     coverUrl: text("cover_url"),
     bio: text("bio"),
-    privacy: jsonb("privacy").$type<{ showBio?: boolean; showBadges?: boolean; showExams?: boolean; showGrade?: boolean }>().notNull().default({}),
+    privacy: jsonb("privacy").$type<{ showBio?: boolean; showBadges?: boolean; showExams?: boolean; showGrade?: boolean; dailyGoalMin?: number }>().notNull().default({}),
     createdAt: now(),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   },
@@ -701,3 +701,92 @@ export const globalNotices = pgTable("global_notices", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: now(),
 });
+
+// ───────── Smart Study Planner ─────────
+export const studyTasks = pgTable(
+  "study_tasks",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    planDate: text("plan_date").notNull(), // Jalali YYYY/MM/DD
+    plannedMinutes: integer("planned_minutes").notNull().default(30),
+    priority: text("priority").notNull().default("normal"), // low | normal | high
+    done: boolean("done").notNull().default(false),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: now(),
+  },
+  (t) => [index("study_tasks_user_date_idx").on(t.userId, t.planDate)],
+);
+
+export const studyLogs = pgTable(
+  "study_logs",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+    logDate: text("log_date").notNull(), // Jalali YYYY/MM/DD
+    minutes: integer("minutes").notNull(),
+    note: text("note"),
+    createdAt: now(),
+  },
+  (t) => [index("study_logs_user_date_idx").on(t.userId, t.logDate)],
+);
+
+// ───────── Assignment Submissions & Teacher Review ─────────
+export const assignmentSubmissions = pgTable(
+  "assignment_submissions",
+  {
+    id: serial("id").primaryKey(),
+    assignmentId: integer("assignment_id").notNull().references(() => assignments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("in_progress"), // in_progress | submitted | reviewed | needs_revision
+    body: text("body").notNull().default(""),
+    fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+    feedback: text("feedback"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: now(),
+  },
+  (t) => [uniqueIndex("assign_sub_unique_idx").on(t.assignmentId, t.userId), index("assign_sub_status_idx").on(t.status)],
+);
+
+// ───────── Library Bookmarks ─────────
+export const resourceBookmarks = pgTable(
+  "resource_bookmarks",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    resourceId: integer("resource_id").notNull().references(() => resources.id, { onDelete: "cascade" }),
+    createdAt: now(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.resourceId] })],
+);
+
+// ───────── Student AI Tutor Conversations (isolated from admin ai_conversations) ─────────
+export const tutorConversations = pgTable(
+  "tutor_conversations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+    title: text("title").notNull().default("پرسش جدید"),
+    createdAt: now(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("tutor_conv_user_idx").on(t.userId)],
+);
+
+export const tutorMessages = pgTable(
+  "tutor_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id").notNull().references(() => tutorConversations.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // user | assistant
+    content: text("content").notNull(),
+    createdAt: now(),
+  },
+  (t) => [index("tutor_msg_conv_idx").on(t.conversationId)],
+);

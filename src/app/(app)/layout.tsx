@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const [off, site] = await Promise.all([getDisabledFeatures(), getSite()]);
   const nav = STUDENT_NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || !off.has(i.feature)) })).filter((g) => g.items.length);
   return (
-    <Shell nav={nav} user={{ name: user.name, roleName: user.roleName }} siteName={site.siteName} canAdmin={user.permissions.length > 0}>
+    <Shell nav={nav} user={{ name: user.name, roleName: user.roleName, avatarUrl: user.avatarUrl }} siteName={site.siteName} canAdmin={user.permissions.length > 0}>
       {children}
     </Shell>
   );

@@ -49,7 +49,9 @@ export const POST = handler(async (req) => {
   if (!allowedExt || !allowedExt.includes(ext)) throw new HttpError(415, "نوع فایل مجاز نیست.");
   const isAdmin = user.permissions.length > 0;
   const isMedia = mime.startsWith("image/") || mime.startsWith("audio/");
-  if (!isAdmin && !isMedia) throw new HttpError(403, "دانش‌آموزان فقط می‌توانند تصویر یا صدا بارگذاری کنند.");
+  const isAssignmentPdf = form.get("purpose") === "assignment" && mime === "application/pdf";
+  if (!isAdmin && !isMedia && !isAssignmentPdf) throw new HttpError(403, "دانش‌آموزان فقط می‌توانند تصویر، صدا یا فایل PDF تکلیف بارگذاری کنند.");
+  if (!isAdmin && isAssignmentPdf && file.size > 10 * 1024 * 1024) throw new HttpError(413, "حجم فایل PDF تکلیف بیش از ۱۰ مگابایت است.");
   const data = Buffer.from(await file.arrayBuffer());
   if (!magicOk(mime, data)) throw new HttpError(415, "محتوای فایل با نوع اعلام‌شده مطابقت ندارد.");
   const makePublic = isAdmin && form.get("public") === "1" && (mime.startsWith("image/") || mime.startsWith("video/"));

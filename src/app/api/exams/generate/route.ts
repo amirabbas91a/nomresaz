@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handler, HttpError, needPerm, rateLimit, readJson } from "@/lib/api";
-import { aiConfigured, chatCompletion } from "@/lib/ai";
+import { chatCompletion, isAiConfiguredAsync } from "@/lib/ai";
 import { questionSchema } from "@/lib/exam";
 import { logAudit } from "@/lib/audit";
 import { uid } from "@/lib/utils";
@@ -10,7 +10,7 @@ const body = z.object({ source: z.string().trim().min(80, "متن منبع حد�
 export const POST = handler(async (req) => {
   const user = await needPerm("exams");
   rateLimit(`examgen:${user.id}`, 10, 10 * 60_000);
-  if (!aiConfigured()) throw new HttpError(503, "سرویس هوش مصنوعی پیکربندی نشده است؛ ابتدا OPENAI_API_KEY را تنظیم کنید.");
+  if (!(await isAiConfiguredAsync())) throw new HttpError(503, "سرویس هوش مصنوعی پیکربندی نشده است؛ ابتدا کلید API را در مرکز قابلیت‌ها یا OPENAI_API_KEY تنظیم کنید.");
   const b = body.parse(await readJson(req));
   const r = await chatCompletion({
     temperature: 0.3,

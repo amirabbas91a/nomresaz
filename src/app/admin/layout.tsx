@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     items: g.items.filter((i) => (!i.perm || hasPerm(user, i.perm)) && (!i.feature || !off.has(i.feature))),
   })).filter((g) => g.items.length);
   return (
-    <Shell admin canAdmin nav={nav} user={{ name: user.name, roleName: user.roleName }} siteName={site.siteName}>
+    <Shell admin canAdmin nav={nav} user={{ name: user.name, roleName: user.roleName, avatarUrl: user.avatarUrl }} siteName={site.siteName}>
       {children}
       {hasPerm(user, "ai") && !off.has("ai") && <FloatingAssistant />}
     </Shell>

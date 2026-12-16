@@ -4,7 +4,7 @@ import { db } from "@/db";
 
 import { hasSchemaMarker, markSchemaInCache } from "@/lib/settings";
 
-const SCHEMA_MARKER = "schema_v4";
+const SCHEMA_MARKER = "schema_v5";
 let migrated = false;
 let migratePromise: Promise<void> | null = null;
 
@@ -256,6 +256,83 @@ export async function ensureUpgradedSchema() {
       created_by uuid REFERENCES users(id) ON DELETE SET NULL,
       created_at timestamptz NOT NULL DEFAULT now()
     );
+
+    CREATE TABLE IF NOT EXISTS study_tasks (
+      id serial PRIMARY KEY,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      subject_id integer REFERENCES subjects(id) ON DELETE SET NULL,
+      title text NOT NULL,
+      plan_date text NOT NULL,
+      planned_minutes integer NOT NULL DEFAULT 30,
+      priority text NOT NULL DEFAULT 'normal',
+      done boolean NOT NULL DEFAULT false,
+      done_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS study_tasks_user_date_idx ON study_tasks (user_id, plan_date);
+
+    CREATE TABLE IF NOT EXISTS study_logs (
+      id serial PRIMARY KEY,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      subject_id integer REFERENCES subjects(id) ON DELETE SET NULL,
+      log_date text NOT NULL,
+      minutes integer NOT NULL,
+      note text,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS study_logs_user_date_idx ON study_logs (user_id, log_date);
+
+    CREATE TABLE IF NOT EXISTS assignment_submissions (
+      id serial PRIMARY KEY,
+      assignment_id integer NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status text NOT NULL DEFAULT 'in_progress',
+      body text NOT NULL DEFAULT '',
+      file_id uuid REFERENCES files(id) ON DELETE SET NULL,
+      feedback text,
+      reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at timestamptz,
+      submitted_at timestamptz,
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS assign_sub_unique_idx ON assignment_submissions (assignment_id, user_id);
+    CREATE INDEX IF NOT EXISTS assign_sub_status_idx ON assignment_submissions (status);
+
+    CREATE TABLE IF NOT EXISTS resource_bookmarks (
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      resource_id integer NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, resource_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS tutor_conversations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      subject_id integer REFERENCES subjects(id) ON DELETE SET NULL,
+      title text NOT NULL DEFAULT 'پرسش جدید',
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS tutor_conv_user_idx ON tutor_conversations (user_id);
+
+    CREATE TABLE IF NOT EXISTS tutor_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      conversation_id uuid NOT NULL REFERENCES tutor_conversations(id) ON DELETE CASCADE,
+      role text NOT NULL,
+      content text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS tutor_msg_conv_idx ON tutor_messages (conversation_id);
+
+    INSERT INTO roles (key, name, permissions, is_system)
+    VALUES (
+      'teacher',
+      'معلم / دبیر',
+      ARRAY['subjects','library','lessons','assignments','exams','results','announcements','calendar','suggestions']::text[],
+      false
+    )
+    ON CONFLICT (key) DO NOTHING;
   `);
     await db.execute(sql`
       INSERT INTO settings (key, value) VALUES (${SCHEMA_MARKER}, 'true'::jsonb)

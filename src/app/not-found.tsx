@@ -3,7 +3,7 @@ import { SearchX } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-dvh place-items-center px-4">
+    <main id="main-content" className="grid min-h-dvh place-items-center px-4">
       <div className="glass-solid fade-up max-w-md p-10 text-center">
         <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-3xl bg-[var(--brand-soft)] text-brand"><SearchX size={30} /></span>
         <h1 className="m-0 text-2xl font-extrabold">صفحه پیدا نشد</h1>

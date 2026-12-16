@@ -583,7 +583,7 @@ export async function processBaleUpdate(
         .values({
           title,
           description: body,
-          status: syncCfg.autoPublish ? "active" : "draft",
+          status: syncCfg.autoPublish ? "published" : "draft",
           points: 10,
         })
         .returning({ id: contests.id });

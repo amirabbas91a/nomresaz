@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, Loader2, Send } from "lucide-react";
+import { CheckCircle2, Clock, Flag, Loader2, Send } from "lucide-react";
 import { Modal } from "./Modal";
 import { QuestionView } from "./QuestionView";
 import { useToast } from "./Toast";
@@ -31,6 +31,8 @@ export function ExamTaker({
   const router = useRouter();
   const toast = useToast();
   const [answers, setAnswers] = useState(initialAnswers);
+  const [flagged, setFlagged] = useState<string[]>([]);
+  const [gridFilter, setGridFilter] = useState<"all" | "unanswered" | "flagged">("all");
   const [cur, setCur] = useState(0);
   const [left, setLeft] = useState(remainingMs);
   const [confirm, setConfirm] = useState(false);
@@ -81,7 +83,7 @@ export function ExamTaker({
       setLeft(Math.max(0, l));
       if (l <= 0) {
         clearInterval(t);
-        submit();
+        void submit();
       }
     }, 500);
     return () => clearInterval(t);
@@ -105,6 +107,22 @@ export function ExamTaker({
     return () => clearTimeout(t);
   }, [answers, attemptId]);
 
+  // RTL keyboard navigation outside form fields
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (confirm) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") {
+        setCur((c) => Math.min(questions.length - 1, c + 1));
+      } else if (e.key === "ArrowRight") {
+        setCur((c) => Math.max(0, c - 1));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirm, questions.length]);
+
   if (questions.length === 0) {
     return (
       <div className="glass-solid mx-auto max-w-xl p-6 text-center">
@@ -117,11 +135,25 @@ export function ExamTaker({
     dirty.current = true;
     setAnswers((a) => ({ ...a, [id]: v }));
   };
+  const toggleFlag = (id: string) => {
+    setFlagged((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
   const done = questions.filter((q) => isAnswered(answers[q.id])).length;
+  const unanswered = questions.length - done;
   const mm = String(Math.floor(left / 60000)).padStart(2, "0");
   const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
   const low = left < 60_000;
   const q = questions[cur] ?? questions[0];
+  const isFlagged = flagged.includes(q.id);
+
+  const visibleIndices = questions
+    .map((x, i) => ({ x, i }))
+    .filter(({ x }) => {
+      if (gridFilter === "unanswered") return !isAnswered(answers[x.id]);
+      if (gridFilter === "flagged") return flagged.includes(x.id);
+      return true;
+    });
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -135,79 +167,111 @@ export function ExamTaker({
             role="timer"
             aria-label="زمان باقی‌مانده"
           >
-            <Clock size={17} />
-            <span className="num">
-              {fa(mm)}:{fa(ss)}
-            </span>
+            <Clock size={16} />
+            <span className="num">{fa(mm)}:{fa(ss)}</span>
           </div>
         </div>
         <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[var(--glass-bg-2)] sm:mt-3">
-          <div className="h-full rounded-full bg-[var(--brand)] transition-all" style={{ width: `${(done / questions.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-l from-[var(--teal)] to-[var(--brand)] transition-all" style={{ width: `${(done / questions.length) * 100}%` }} />
         </div>
-        <div className="mt-1.5 flex justify-between text-xs text-muted">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
           <span>
-            {fa(done)} از {fa(questions.length)} پاسخ داده شده
+            سؤال {fa(cur + 1)} از {fa(questions.length)} — {fa(done)} پاسخ‌داده‌شده
+            {flagged.length > 0 ? ` — ${fa(flagged.length)} نشان‌دار` : ""}
           </span>
-          <span>{saved === "saving" ? "در حال ذخیره…" : saved === "saved" ? "ذخیره شد ✓" : saved === "error" ? "خطا در ذخیره" : ""}</span>
+          <span className={saved === "error" ? "text-danger" : saved === "saved" ? "text-ok" : ""}>
+            {saved === "saving" ? "در حال ذخیره…" : saved === "saved" ? "ذخیره خودکار شد ✓" : saved === "error" ? "خطا در ذخیره" : ""}
+          </span>
         </div>
       </div>
 
       <div className="glass-solid p-4 sm:p-6">
         <QuestionView key={q.id} q={q} index={cur} value={answers[q.id]} onChange={(v) => setAns(q.id, v)} />
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--glass-border)] pt-3">
+          <button
+            type="button"
+            onClick={() => toggleFlag(q.id)}
+            aria-pressed={isFlagged}
+            className={`btn btn-sm ${isFlagged ? "btn-danger !border-[var(--warn)]/40 !bg-[var(--warn-bg)] !text-warn" : "btn-ghost text-muted"}`}
+          >
+            <Flag size={14} className={isFlagged ? "fill-current" : ""} />
+            {isFlagged ? "نشان‌گذاری‌شده برای مرور" : "نشان برای مرور بعدی"}
+          </button>
+          <span className="hidden text-[11px] text-faint sm:inline">جابه‌جایی سریع با کلیدهای ← و →</span>
+        </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur - 1)}>
-          قبلی
-        </button>
+        <button type="button" className="btn" disabled={cur === 0} onClick={() => setCur(cur - 1)}>قبلی</button>
         {cur < questions.length - 1 ? (
-          <button type="button" className="btn btn-primary" onClick={() => setCur(cur + 1)}>
-            بعدی
-          </button>
+          <button type="button" className="btn btn-primary" onClick={() => setCur(cur + 1)}>بعدی</button>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}>
-            <Send size={17} />
+            <Send size={16} />
             پایان و ارسال
           </button>
         )}
       </div>
 
-      <nav aria-label="شماره سؤال‌ها" className="glass mt-5 flex flex-wrap gap-2 p-3.5 sm:mt-6 sm:p-4">
-        {questions.map((x, i) => (
-          <button
-            type="button"
-            key={x.id}
-            onClick={() => setCur(i)}
-            aria-current={i === cur ? "true" : undefined}
-            aria-label={`سؤال ${fa(i + 1)}${isAnswered(answers[x.id]) ? " پاسخ داده شده" : ""}`}
-            className={`grid h-10 w-10 place-items-center rounded-xl border text-sm font-bold ${
-              i === cur
-                ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                : isAnswered(answers[x.id])
-                  ? "border-transparent bg-[var(--ok-bg)] text-ok"
-                  : "border-[var(--glass-border)] bg-[var(--glass-bg-2)]"
-            }`}
-          >
-            {fa(i + 1)}
+      <nav aria-label="شماره سؤال‌ها" className="glass mt-5 grid gap-3 p-3.5 sm:mt-6 sm:p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "all" as const, label: `همه (${fa(questions.length)})` },
+            { id: "unanswered" as const, label: `بی‌پاسخ (${fa(unanswered)})` },
+            { id: "flagged" as const, label: `نشان‌دار (${fa(flagged.length)})` },
+          ].map((f) => (
+            <button key={f.id} type="button" onClick={() => setGridFilter(f.id)} className="chip !min-h-[28px] !px-2.5 !text-xs" aria-pressed={gridFilter === f.id}>
+              {f.label}
+            </button>
+          ))}
+          <button type="button" className="btn btn-sm ms-auto" onClick={() => setConfirm(true)}>
+            <CheckCircle2 size={15} />
+            ارسال نهایی
           </button>
-        ))}
-        <button type="button" className="btn btn-sm ms-auto" onClick={() => setConfirm(true)}>
-          <CheckCircle2 size={16} />
-          ارسال نهایی
-        </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {visibleIndices.map(({ x, i }) => {
+            const fl = flagged.includes(x.id);
+            const ans = isAnswered(answers[x.id]);
+            return (
+              <button
+                type="button"
+                key={x.id}
+                onClick={() => setCur(i)}
+                aria-current={i === cur ? "true" : undefined}
+                aria-label={`سؤال ${fa(i + 1)}${ans ? " پاسخ داده شده" : ""}${fl ? " نشان‌دار" : ""}`}
+                className={`relative grid h-10 w-10 place-items-center rounded-xl border text-sm font-bold transition ${
+                  i === cur
+                    ? "border-[var(--brand-2)] bg-[var(--brand)] text-white"
+                    : ans
+                      ? "border-[var(--ok)]/30 bg-[var(--ok-bg)] text-ok"
+                      : "border-[var(--glass-border)] bg-[var(--glass-bg-2)]"
+                }`}
+              >
+                {fa(i + 1)}
+                {fl && <span className="absolute -top-1 -end-1 h-2.5 w-2.5 rounded-full bg-[var(--warn)] ring-2 ring-[var(--bg-b)]" />}
+              </button>
+            );
+          })}
+          {visibleIndices.length === 0 && <span className="text-xs text-faint">سؤالی در این فیلتر نیست.</span>}
+        </div>
       </nav>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title="ارسال نهایی آزمون">
-        <p className="mt-0">
-          {fa(done)} سؤال از {fa(questions.length)} سؤال پاسخ داده شده است.{done < questions.length && " به سؤال‌های بی‌پاسخ نمره‌ای تعلق نمی‌گیرد."} پس از ارسال،
-          امکان تغییر وجود ندارد.
+      <Modal open={confirm} onClose={() => setConfirm(false)} title="تأیید و ارسال نهایی آزمون">
+        <div className="mb-4 grid grid-cols-3 gap-2 text-center">
+          <div className="glass-2 p-3"><div className="text-lg font-extrabold text-ok">{fa(done)}</div><div className="text-[11px] text-muted">پاسخ‌داده‌شده</div></div>
+          <div className="glass-2 p-3"><div className="text-lg font-extrabold text-danger">{fa(unanswered)}</div><div className="text-[11px] text-muted">بی‌پاسخ</div></div>
+          <div className="glass-2 p-3"><div className="text-lg font-extrabold text-warn">{fa(flagged.length)}</div><div className="text-[11px] text-muted">نشان‌دار</div></div>
+        </div>
+        <p className="mt-0 text-sm text-muted">
+          {unanswered > 0 && "به سؤال‌های بی‌پاسخ نمره‌ای تعلق نمی‌گیرد. "}
+          {flagged.length > 0 && "سؤال‌های نشان‌دار را پیش از ارسال می‌توانی دوباره بررسی کنی. "}
+          پس از ارسال، امکان تغییر پاسخ‌ها وجود ندارد.
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={() => setConfirm(false)}>
-            بازگشت
-          </button>
+          <button type="button" className="btn" onClick={() => setConfirm(false)}>بازگشت</button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={busy}>
-            {busy && <Loader2 size={17} className="spin" />}
+            {busy && <Loader2 size={16} className="spin" />}
             ارسال نهایی
           </button>
         </div>

@@ -33,5 +33,11 @@ export const DEFAULT_ROLES = [
     permissions: ["subjects", "library", "notebooks", "assignments", "exams", "results", "surveys", "calendar", "announcements", "contests", "suggestions"],
     isSystem: true,
   },
+  {
+    key: "teacher",
+    name: "معلم / دبیر",
+    permissions: ["subjects", "library", "lessons", "assignments", "exams", "results", "announcements", "calendar", "suggestions"],
+    isSystem: false,
+  },
   { key: "student", name: "دانش‌آموز", permissions: [], isSystem: true },
 ];

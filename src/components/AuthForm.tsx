@@ -35,8 +35,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <div>
           <label className="label" htmlFor="name">نام و نام خانوادگی</label>
           <div className="relative">
-            <User size={17} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-faint" />
-            <input id="name" name="name" className="input !pe-10 !ps-3" autoComplete="name" required />
+            <User size={17} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
+            <input id="name" name="name" className="input !pe-3 !ps-10" autoComplete="name" placeholder="مثلاً علی رضایی" required />
           </div>
         </div>
       )}

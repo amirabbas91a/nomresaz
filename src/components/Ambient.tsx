@@ -6,6 +6,7 @@ export function Ambient() {
   useEffect(() => {
     const el = ref.current;
     if (!el || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     const move = (e: PointerEvent) => {
       cancelAnimationFrame(raf);
@@ -26,6 +27,7 @@ export function Ambient() {
       <div className="orb orb-1" aria-hidden />
       <div className="orb orb-2" aria-hidden />
       <div className="orb orb-3" aria-hidden />
+      <div className="noise-layer" aria-hidden />
       <div ref={ref} className="cursor-glow" aria-hidden />
     </>
   );

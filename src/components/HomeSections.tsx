@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { and, asc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { ArrowLeft, BookOpen, CalendarDays, ExternalLink, NotebookPen, Send, Sparkles } from "lucide-react";
 import { db } from "@/db";
-import { exams } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getHomeCacheEpoch, getHomeSections, getSetting, invalidatePublicHomeCache } from "@/lib/settings";
-import { formatJalali } from "@/lib/jalali";
+import { fa, formatJalali } from "@/lib/jalali";
 import { AnnouncementSlider } from "./AnnouncementSlider";
 import { SectionTitle } from "./ui";
 
@@ -216,15 +215,6 @@ async function getUserHomeSnapshot(): Promise<UserHomeSnapshot> {
   };
 }
 
-// Keep unused imports from causing drift if referenced elsewhere
-void and;
-void asc;
-void eq;
-void gte;
-void isNull;
-void or;
-void exams;
-
 function pickAds(list: PublicAd[]): PublicAd[] {
   if (list.length <= 2) return list;
   const idx = new Date().getSeconds() % list.length;
@@ -373,7 +363,7 @@ export async function HomeSections({ user, off }: { user: SessionUser | null; of
                   <Link prefetch={false} key={e.id} href={`/exams/${e.id}`} className="glass card-hover block p-5">
                     <h3 className="m-0 font-extrabold">{e.title}</h3>
                     <div className="mt-2 text-xs text-muted">
-                      {e.duration_min} دقیقه · {e.q_count} سؤال
+                      {fa(e.duration_min)} دقیقه — {fa(e.q_count)} سؤال
                     </div>
                   </Link>
                 ))}

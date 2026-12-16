@@ -12,7 +12,7 @@ type ApiState = {
   rules: BaleHashtagRule[];
   syncSettings: {
     enabled: boolean;
-    webhookSecret: string;
+    hasWebhookSecret?: boolean;
     allowedChatIds: string[];
     defaultTarget: BaleTarget | "";
     autoPublish: boolean;
@@ -273,18 +273,18 @@ export function BaleBotManager() {
             <span>انتشار فوری در سایت (در صورت غیرفعال بودن، به صورت پیش‌نویس ذخیره می‌شود)</span>
           </label>
           <div>
-            <label className="lbl">چت‌ها و کانال‌های مجاز اضافه (آیدی عددی با ویرگول)</label>
+            <label className="label">چت‌ها و کانال‌های مجاز اضافه (آیدی عددی با ویرگول)</label>
             <input
-              className="inp ltr text-end"
+              className="input ltr text-end"
               value={allowedChatsRaw}
               onChange={(e) => setAllowedChatsRaw(e.target.value)}
               placeholder="-100123456789, 987654321"
             />
           </div>
           <div>
-            <label className="lbl">مقصد پیش‌فرض وقتی پیام فقط هشتگ درس دارد (مثلاً #فارسی بدون #کتابخانه)</label>
+            <label className="label">مقصد پیش‌فرض وقتی پیام فقط هشتگ درس دارد (مثلاً #فارسی بدون #کتابخانه)</label>
             <select
-              className="inp"
+              className="input"
               value={defaultTarget}
               onChange={(e) => setDefaultTarget(e.target.value as BaleTarget | "")}
             >
@@ -344,7 +344,7 @@ export function BaleBotManager() {
                   className="w-4 h-4 shrink-0"
                 />
                 <input
-                  className="inp py-1.5 text-sm font-bold"
+                  className="input py-1.5 text-sm font-bold"
                   value={r.hashtag}
                   onChange={(e) => updateRule(r.id, { hashtag: e.target.value })}
                   placeholder="هشتگ"
@@ -352,7 +352,7 @@ export function BaleBotManager() {
               </div>
               <div className="md:col-span-3">
                 <input
-                  className="inp py-1.5 text-xs"
+                  className="input py-1.5 text-xs"
                   value={(r.aliases ?? []).join("، ")}
                   onChange={(e) =>
                     updateRule(r.id, {
@@ -367,7 +367,7 @@ export function BaleBotManager() {
               </div>
               <div className="md:col-span-3">
                 <select
-                  className="inp py-1.5 text-xs"
+                  className="input py-1.5 text-xs"
                   value={r.target}
                   onChange={(e) => updateRule(r.id, { target: e.target.value as BaleTarget })}
                 >
@@ -381,7 +381,7 @@ export function BaleBotManager() {
               <div className="md:col-span-2">
                 {r.target === "page" ? (
                   <input
-                    className="inp py-1.5 text-xs ltr text-end"
+                    className="input py-1.5 text-xs ltr text-end"
                     value={r.pageSlug || ""}
                     onChange={(e) => updateRule(r.id, { pageSlug: e.target.value })}
                     placeholder="slug صفحه"
@@ -389,7 +389,7 @@ export function BaleBotManager() {
                   />
                 ) : (
                   <select
-                    className="inp py-1.5 text-xs"
+                    className="input py-1.5 text-xs"
                     value={r.defaultSubjectId ?? ""}
                     onChange={(e) => updateRule(r.id, { defaultSubjectId: e.target.value ? Number(e.target.value) : null })}
                   >
@@ -428,19 +428,19 @@ export function BaleBotManager() {
           <div className="font-bold text-sm">افزودن هشتگ سفارشی جدید</div>
           <div className="grid gap-2.5 md:grid-cols-5">
             <input
-              className="inp text-sm"
+              className="input text-sm"
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
               placeholder="نام هشتگ (مثلاً المپیاد)"
             />
             <input
-              className="inp text-xs"
+              className="input text-xs"
               value={newAliases}
               onChange={(e) => setNewAliases(e.target.value)}
               placeholder="معادل‌ها (اختیاری)"
             />
             <select
-              className="inp text-xs"
+              className="input text-xs"
               value={newTarget}
               onChange={(e) => setNewTarget(e.target.value as BaleTarget)}
             >
@@ -452,14 +452,14 @@ export function BaleBotManager() {
             </select>
             {newTarget === "page" ? (
               <input
-                className="inp text-xs ltr text-end"
+                className="input text-xs ltr text-end"
                 value={newPageSlug}
                 onChange={(e) => setNewPageSlug(e.target.value)}
                 placeholder="نشانی صفحه (مثلاً olympiad)"
                 list="bale-pages-list"
               />
             ) : (
-              <select className="inp text-xs" value={newSubjectId} onChange={(e) => setNewSubjectId(e.target.value)}>
+              <select className="input text-xs" value={newSubjectId} onChange={(e) => setNewSubjectId(e.target.value)}>
                 <option value="">درس پیش‌فرض (اختیاری)</option>
                 {data?.subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -494,7 +494,7 @@ export function BaleBotManager() {
       <section className="glass-solid p-5 space-y-3">
         <h2 className="font-bold text-base">تست سریع ارسال پیام با هشتگ</h2>
         <textarea
-          className="inp min-h-[88px] text-sm"
+          className="input min-h-[88px] text-sm"
           value={sampleText}
           onChange={(e) => setSampleText(e.target.value)}
           placeholder={"مثال:\nجزوه خلاصه فصل اول زیست\nاین جزوه شامل نکات کلیدی امتحان نوبت اول است.\n#کتابخانه #علوم"}
@@ -536,7 +536,7 @@ export function BaleBotManager() {
                     <td className="text-xs">{l.subjectName || "—"}</td>
                     <td>
                       {l.url ? (
-                        <Link href={l.url} className="text-xs text-primary underline">
+                        <Link href={l.url} className="text-xs font-bold text-brand2 underline">
                           {l.target}
                         </Link>
                       ) : (

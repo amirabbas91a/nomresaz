@@ -41,7 +41,7 @@ export default async function FootballPage({ searchParams }: { searchParams: Pro
   const filtered = kind === "all" ? items : items.filter((i) => i.kind === kind);
 
   return (
-    <main className="mx-auto max-w-[1180px] px-4 py-8">
+    <main id="main-content" className="mx-auto max-w-[1200px] px-4 py-8">
       {/* Stadium-inspired Hero */}
       <section className="relative mb-8 overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-bl from-[#062e26] via-[#0a1f44] to-[#08122b] p-6 text-white shadow-xl md:p-10">
         <div className="pointer-events-none absolute -end-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl" />

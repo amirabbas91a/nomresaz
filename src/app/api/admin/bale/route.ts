@@ -38,7 +38,7 @@ export const GET = handler(async () => {
     rules,
     syncSettings: {
       enabled: syncSettings.enabled,
-      webhookSecret: syncSettings.webhookSecret,
+      hasWebhookSecret: !!syncSettings.webhookSecret,
       allowedChatIds: syncSettings.allowedChatIds,
       defaultTarget: syncSettings.defaultTarget,
       autoPublish: syncSettings.autoPublish,
@@ -98,7 +98,16 @@ export const POST = handler(async (req) => {
       autoPublish: body.autoPublish !== false,
     });
     await logAudit({ user, action: "bale.settings.update", entity: "bale", result: "ok" });
-    return { ok: true, syncSettings: next };
+    return {
+      ok: true,
+      syncSettings: {
+        enabled: next.enabled,
+        hasWebhookSecret: !!next.webhookSecret,
+        allowedChatIds: next.allowedChatIds,
+        defaultTarget: next.defaultTarget,
+        autoPublish: next.autoPublish,
+      },
+    };
   }
 
   if (action === "set_webhook") {
@@ -111,7 +120,7 @@ export const POST = handler(async (req) => {
     const res = await setBaleWebhook(webhookUrl);
     if (!res.ok) throw new HttpError(400, res.description || "خطا در ثبت وب‌هوک بله.");
     await logAudit({ user, action: "bale.webhook.set", entity: "bale", result: "ok" });
-    return { ok: true, webhookUrl };
+    return { ok: true, webhookUrl: `${baseUrl}/api/bale/webhook?secret=***` };
   }
 
   if (action === "delete_webhook") {
