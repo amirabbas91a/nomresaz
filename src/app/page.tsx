@@ -164,24 +164,28 @@ export default async function HomePage() {
             ))}
           </div>
 
-          {/* Secondary 3x2 / 2x3 balanced tier (zero orphan slots) */}
+          {/* Secondary balanced tier (zero orphan slots on mobile 2-col & desktop 3-col) */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {secondary.map((item) => (
-              <Link
-                prefetch={false}
-                key={item.href}
-                href={user || item.pub ? item.href : "/login"}
-                className="glass card-hover flex items-center gap-3 p-3.5 sm:p-4"
-              >
-                <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-brand2">
-                  <item.icon size={19} />
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-extrabold sm:text-sm">{item.label}</div>
-                  <div className="hidden truncate text-xs text-muted sm:block">{item.desc}</div>
-                </div>
-              </Link>
-            ))}
+            {secondary.map((item, idx) => {
+              const spanMobile = idx === 0 && secondary.length % 2 === 1 ? "col-span-2 lg:col-span-1" : "";
+              const spanDesktop = idx === 0 && secondary.length % 3 === 2 ? "lg:col-span-2" : "";
+              return (
+                <Link
+                  prefetch={false}
+                  key={item.href}
+                  href={user || item.pub ? item.href : "/login"}
+                  className={`glass card-hover flex items-center gap-3 p-3.5 sm:p-4 ${spanMobile} ${spanDesktop}`}
+                >
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-brand2">
+                    <item.icon size={19} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-extrabold sm:text-sm">{item.label}</div>
+                    <div className="hidden truncate text-xs text-muted sm:block">{item.desc}</div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
