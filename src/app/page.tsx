@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import {
-  ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Sparkles, Target, Trophy,
+  ArrowLeft, BookOpen, Bot, ClipboardCheck, GraduationCap, HelpCircle, Library, NotebookPen, Target, Trophy,
 } from "lucide-react";
 import { db } from "@/db";
 import { getCurrentUser, hasPerm } from "@/lib/auth";
@@ -10,7 +10,6 @@ import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getDisabledFeatures, getSite } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
 import { HomeSections } from "@/components/HomeSections";
-import { HeroShowcase } from "@/components/HeroShowcase";
 import { LandingTopbar } from "@/components/LandingTopbar";
 
 export const dynamic = "force-dynamic";
@@ -92,43 +91,43 @@ export default async function HomePage() {
       />
 
       <main id="main-content" className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-5">
-        <section className="relative grid items-center gap-7 py-6 sm:py-12 lg:grid-cols-[1.12fr_1fr] lg:gap-12 lg:py-20">
-          <div className="fade-up">
-            <span className="badge badge-info mb-3.5 inline-flex items-center gap-1.5 !px-3 !py-1 text-xs">
-              <Sparkles size={13} />
-              {site.tagline}
-            </span>
-            <h1 className="m-0 text-[1.9rem] font-extrabold leading-[1.26] tracking-tight text-ink sm:text-[2.6rem] lg:text-[3.35rem]">
-              {site.heroTitle}
-            </h1>
-            <p className="mb-5 mt-3.5 max-w-[54ch] text-sm leading-8 text-muted sm:mb-7 sm:mt-4 sm:text-[17px]">
-              {site.heroText}
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <Link href={user ? "/dashboard" : "/register"} className="btn btn-primary !min-h-[44px] flex-1 !px-5 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
-                {user ? "ورود به داشبورد" : "ساخت حساب رایگان"}
-                <ArrowLeft size={17} />
-              </Link>
-              {!off.has("library") && (
-                <Link href={user ? "/library" : "/login"} className="btn !min-h-[44px] flex-1 !px-4 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
-                  ورود به منابع
-                </Link>
-              )}
-            </div>
+        <section className="relative py-6 sm:py-10 lg:py-14" aria-label={site.siteName}>
+          <h1 className="sr-only">{site.heroTitle}</h1>
+          <picture className="fade-up block overflow-hidden rounded-[2rem] shadow-[0_24px_70px_-24px_rgba(30,90,200,0.55)] ring-1 ring-black/5">
+            <source media="(max-width: 767px)" srcSet="/api/hero/mobile" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/hero/desktop"
+              alt={`${site.siteName} — پایه نهم`}
+              width={1500}
+              height={562}
+              fetchPriority="high"
+              className="block h-auto w-full"
+            />
+          </picture>
 
-            {liveStats.length > 0 && (
-              <dl className="glass-2 mt-6 grid grid-cols-3 gap-2 p-3 sm:mt-8 sm:inline-grid sm:grid-flow-col sm:gap-6 sm:px-5 sm:py-3.5">
-                {liveStats.slice(0, 3).map((s) => (
-                  <div key={s.label} className="text-center sm:text-start">
-                    <dd className="m-0 text-lg font-extrabold text-ink sm:text-xl">{fa(s.value)}</dd>
-                    <dt className="text-[11px] text-faint sm:text-xs">{s.label}</dt>
-                  </div>
-                ))}
-              </dl>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3">
+            <Link href={user ? "/dashboard" : "/register"} className="btn btn-primary !min-h-[44px] flex-1 !px-5 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
+              {user ? "ورود به داشبورد" : "ساخت حساب رایگان"}
+              <ArrowLeft size={17} />
+            </Link>
+            {!off.has("library") && (
+              <Link href={user ? "/library" : "/login"} className="btn !min-h-[44px] flex-1 !px-4 text-sm sm:flex-none sm:!min-h-[48px] sm:!px-6 sm:!text-[15px]">
+                ورود به منابع
+              </Link>
             )}
           </div>
 
-          <HeroShowcase />
+          {liveStats.length > 0 && (
+            <dl className="glass-2 mx-auto mt-6 grid max-w-xl grid-cols-3 gap-2 p-3 sm:mt-8 sm:px-5 sm:py-3.5">
+              {liveStats.slice(0, 3).map((s) => (
+                <div key={s.label} className="text-center">
+                  <dd className="m-0 text-lg font-extrabold text-ink sm:text-xl">{fa(s.value)}</dd>
+                  <dt className="text-[11px] text-faint sm:text-xs">{s.label}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
 
         {/* Hierarchical Bento Feature Grid */}
