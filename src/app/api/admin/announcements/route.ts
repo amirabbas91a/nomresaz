@@ -37,6 +37,7 @@ export const announcementPayloadSchema = z.object({
   endsAt: z.string().optional().nullable(),
   audience: z.enum(["all", "students", "staff"]).optional(),
   pinned: z.boolean().optional(),
+  showOnDashboard: z.boolean().optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
 });
 
@@ -70,6 +71,7 @@ export const POST = handler(async (req) => {
       endsAt: b.endsAt ? new Date(b.endsAt) : null,
       audience: b.audience ?? "all",
       pinned: b.pinned ?? false,
+      showOnDashboard: b.showOnDashboard ?? false,
       status: b.status ?? "draft",
     })
     .returning();

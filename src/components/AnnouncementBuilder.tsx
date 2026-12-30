@@ -24,6 +24,7 @@ type InitialData = {
   endsAt: string;
   audience: "all" | "students" | "staff";
   pinned: boolean;
+  showOnDashboard: boolean;
   status: "draft" | "published" | "archived";
 };
 
@@ -53,6 +54,7 @@ export function AnnouncementBuilder({ initial }: { initial: InitialData }) {
   const [endsAt, setEndsAt] = useState(initial.endsAt);
   const [audience, setAudience] = useState<"all" | "students" | "staff">(initial.audience);
   const [pinned, setPinned] = useState(initial.pinned);
+  const [showOnDashboard, setShowOnDashboard] = useState(initial.showOnDashboard);
   const [status, setStatus] = useState<"draft" | "published" | "archived">(initial.status);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -125,6 +127,7 @@ export function AnnouncementBuilder({ initial }: { initial: InitialData }) {
       endsAt: endsAt ? new Date(endsAt).toISOString() : null,
       audience,
       pinned,
+      showOnDashboard,
       status: st,
     };
 
@@ -431,6 +434,15 @@ export function AnnouncementBuilder({ initial }: { initial: InitialData }) {
               <label className="flex items-center gap-2 text-sm font-bold">
                 <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
                 پین / اطلاعیه ویژه
+              </label>
+              <label className="flex items-start gap-2 text-sm font-bold">
+                <input type="checkbox" className="mt-1" checked={showOnDashboard} onChange={(e) => setShowOnDashboard(e.target.checked)} />
+                <span>
+                  نمایش در اسلایدر بالای داشبورد
+                  <span className="mt-0.5 block text-xs font-normal leading-5 text-muted">
+                    عکس این اطلاعیه در اسلایدر بزرگ بالای داشبورد دانش‌آموز نمایش داده می‌شود و با کلیک، صفحه همین اطلاعیه باز می‌شود.
+                  </span>
+                </span>
               </label>
             </section>
           </aside>

@@ -35,6 +35,7 @@ export const PUT = handler<{ params: Promise<{ id: string }> }>(async (req, ctx)
   if (b.endsAt !== undefined) patch.endsAt = b.endsAt ? new Date(b.endsAt) : null;
   if (b.audience !== undefined) patch.audience = b.audience;
   if (b.pinned !== undefined) patch.pinned = b.pinned;
+  if (b.showOnDashboard !== undefined) patch.showOnDashboard = b.showOnDashboard;
   if (b.status !== undefined) patch.status = b.status;
 
   const [row] = await db.update(announcements).set(patch).where(eq(announcements.id, id)).returning();

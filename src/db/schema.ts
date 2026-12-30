@@ -322,6 +322,7 @@ export const announcements = pgTable("announcements", {
   endsAt: timestamp("ends_at", { withTimezone: true }),
   audience: text("audience").notNull().default("all"),
   pinned: boolean("pinned").notNull().default(false),
+  showOnDashboard: boolean("show_on_dashboard").notNull().default(false),
   status: text("status").notNull().default("draft"),
   createdAt: now(),
 });

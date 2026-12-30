@@ -39,6 +39,7 @@ export default async function AdminAnnouncementEditPage({ params }: { params: Pr
             endsAt: "",
             audience: "all",
             pinned: false,
+            showOnDashboard: false,
             status: "draft",
           }}
         />
@@ -69,6 +70,7 @@ export default async function AdminAnnouncementEditPage({ params }: { params: Pr
           endsAt: toLocalInput(a.endsAt),
           audience: (a.audience as "all" | "students" | "staff") || "all",
           pinned: a.pinned,
+          showOnDashboard: a.showOnDashboard,
           status: (a.status as "draft" | "published" | "archived") || "draft",
         }}
       />

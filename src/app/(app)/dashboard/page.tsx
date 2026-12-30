@@ -17,6 +17,7 @@ import { BADGES, calculateLevel, getLearningStreak, getMissions } from "@/lib/po
 import { Empty, SectionTitle, StatCard } from "@/components/ui";
 import { DashboardCharts } from "@/components/DashboardCharts";
 import { MissionsCard } from "@/components/MissionsCard";
+import { DashboardAnnouncementSlider } from "@/components/DashboardAnnouncementSlider";
 
 export const metadata = { title: "داشبورد" };
 
@@ -35,6 +36,7 @@ export default async function Dashboard() {
     todo,
     openExams,
     news,
+    sliderRows,
     adRows,
     todayTasks,
     gradedTrendRes,
@@ -95,6 +97,22 @@ export default async function Dashboard() {
           )
           .orderBy(desc(announcements.pinned), desc(announcements.createdAt))
           .limit(3),
+    off.has("announcements")
+      ? Promise.resolve([])
+      : db
+          .select()
+          .from(announcements)
+          .where(
+            and(
+              eq(announcements.status, "published"),
+              eq(announcements.active, true),
+              or(isNull(announcements.startsAt), lte(announcements.startsAt, now)),
+              or(isNull(announcements.endsAt), gte(announcements.endsAt, now)),
+              isStaff ? undefined : or(eq(announcements.audience, "all"), eq(announcements.audience, "students")),
+            ),
+          )
+          .orderBy(desc(announcements.showOnDashboard), desc(announcements.pinned), asc(announcements.sortOrder), desc(announcements.createdAt))
+          .limit(12),
     off.has("ads")
       ? Promise.resolve([])
       : db
@@ -221,11 +239,29 @@ export default async function Dashboard() {
     });
   }
 
+  // Top-of-dashboard announcement slider: announcements the admin selected
+  // for the dashboard; until any are selected, fall back to the latest
+  // published announcements that have an image so the slider is never empty.
+  const selectedForSlider = sliderRows.filter((a) => a.showOnDashboard);
+  const sliderSource = selectedForSlider.length > 0 ? selectedForSlider : sliderRows.filter((a) => a.coverImageUrl || a.imageUrl);
+  const sliderItems = sliderSource.slice(0, 6).map((a) => ({
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    coverImageUrl: a.coverImageUrl,
+    imageUrl: a.imageUrl,
+    pinned: a.pinned,
+    dateLabel: formatJalali(a.createdAt),
+  }));
+
   const greeting = todayJ.h < 12 ? "صبح بخیر" : todayJ.h < 17 ? "ظهر بخیر" : todayJ.h < 21 ? "عصر بخیر" : "شب بخیر";
   const dateLine = `${WEEKDAYS[todayJ.weekday]}، ${fa(todayJ.jd)} ${JALALI_MONTHS[todayJ.jm - 1]} ${fa(todayJ.jy)}`;
 
   return (
     <div className="grid gap-6">
+      {/* Announcement slider — first thing the student sees */}
+      {sliderItems.length > 0 && <DashboardAnnouncementSlider items={sliderItems} />}
+
       {/* Command Center Welcome Banner */}
       <section className="glass-float fade-up relative overflow-hidden p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

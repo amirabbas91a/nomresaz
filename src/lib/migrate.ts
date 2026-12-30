@@ -6,11 +6,16 @@ import { hasSchemaMarker, markSchemaInCache } from "@/lib/settings";
 
 const SCHEMA_MARKER = "schema_v5";
 let migrated = false;
+let dashboardSliderMigrated = false;
 let migratePromise: Promise<void> | null = null;
 
 export async function ensureUpgradedSchema() {
   if (migrated || hasSchemaMarker(SCHEMA_MARKER)) {
     migrated = true;
+    if (!dashboardSliderMigrated) {
+      await db.execute(sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS show_on_dashboard boolean NOT NULL DEFAULT false`);
+      dashboardSliderMigrated = true;
+    }
     return;
   }
   if (migratePromise) return migratePromise;
@@ -20,6 +25,10 @@ export async function ensureUpgradedSchema() {
     if (existing.rows.length > 0) {
       migrated = true;
       markSchemaInCache(SCHEMA_MARKER);
+      if (!dashboardSliderMigrated) {
+        await db.execute(sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS show_on_dashboard boolean NOT NULL DEFAULT false`);
+        dashboardSliderMigrated = true;
+      }
       return;
     }
 
@@ -35,6 +44,7 @@ export async function ensureUpgradedSchema() {
     ALTER TABLE announcements ADD COLUMN IF NOT EXISTS starts_at timestamptz;
     ALTER TABLE announcements ADD COLUMN IF NOT EXISTS ends_at timestamptz;
     ALTER TABLE announcements ADD COLUMN IF NOT EXISTS audience text NOT NULL DEFAULT 'all';
+    ALTER TABLE announcements ADD COLUMN IF NOT EXISTS show_on_dashboard boolean NOT NULL DEFAULT false;
 
     ALTER TABLE notebooks ADD COLUMN IF NOT EXISTS description text;
     ALTER TABLE notebooks ADD COLUMN IF NOT EXISTS cover_image_url text;

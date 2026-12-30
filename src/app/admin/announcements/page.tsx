@@ -63,6 +63,7 @@ export default async function AdminAnnouncementsPage() {
                       <div>
                         <div className="font-bold">{a.title || <span className="text-faint">(بدون عنوان)</span>}</div>
                         {a.pinned && <span className="badge badge-warn mt-1">ویژه</span>}
+                        {a.showOnDashboard && <span className="badge badge-info ms-1 mt-1">اسلایدر داشبورد</span>}
                         {!a.active && <span className="badge badge-danger ms-1 mt-1">غیرفعال</span>}
                       </div>
                     </div>
