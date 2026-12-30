@@ -32,6 +32,7 @@ export const ENTITIES: Record<string, EntityMeta> = {
     fields: [
       { key: "name", label: "نام درس", type: "text", required: true, table: true },
       { key: "teacher", label: "استاد", type: "text", table: true },
+      { key: "icon", label: "شکلک (مثلاً 📐)", type: "text", table: true, help: "روی کارت درس در بخش نکته‌های درسی نمایش داده می‌شود." },
       { key: "description", label: "توضیح", type: "textarea" },
       { key: "imageUrl", label: "تصویر", type: "image" },
       { key: "sortOrder", label: "ترتیب", type: "number", default: 0, table: true },
@@ -54,13 +55,15 @@ export const ENTITIES: Record<string, EntityMeta> = {
   },
   tips: {
     key: "tips", title: "نکته‌های درسی", singular: "نکته", perm: "subjects",
-    description: "محتوای کوتاه موضوعی؛ جدول تناوبی، فرمول‌ها، واژگان و قواعد.",
+    description: "درس ← درس کتاب ← نکته؛ مدیریت کامل و وارد کردن PDF در صفحه نکته‌های درسی است.",
     fields: [
       { key: "title", label: "عنوان", type: "text", required: true, table: true },
       { key: "subjectId", label: "درس", type: "subject", table: true },
       { key: "chapter", label: "فصل", type: "text", table: true },
       { key: "topic", label: "موضوع", type: "text", table: true },
+      { key: "icon", label: "شکلک (مثلاً 💡)", type: "text", table: true },
       { key: "body", label: "متن نکته", type: "textarea", required: true },
+      { key: "sortOrder", label: "ترتیب", type: "number", default: 0, table: true },
       { key: "status", label: "وضعیت", type: "select", default: "published", table: true, options: statusOpts(["draft", "پیش‌نویس"], ["published", "منتشرشده"]) },
     ],
   },

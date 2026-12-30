@@ -4,6 +4,7 @@ import { files } from "@/db/schema";
 import { handler, HttpError, needPerm, readJson } from "@/lib/api";
 import { getEntity, parseEntityInput, TABLES } from "@/lib/entity-server";
 import { logAudit } from "@/lib/audit";
+import { ensureTipsSchema } from "@/lib/tips-schema";
 import { invalidatePublicHomeCache, invalidateSubjectsCache } from "@/lib/settings";
 
 type Ctx = { params: Promise<{ entity: string; id: string }> };
@@ -20,6 +21,7 @@ export const PATCH = handler<Ctx>(async (req, ctx) => {
   const { entity, id } = await ctx.params;
   const meta = getEntity(entity);
   const user = await needPerm(meta.perm);
+  await ensureTipsSchema();
   const t = TABLES[entity];
   const data = parseEntityInput(meta, await readJson(req), true);
   const [row] = (await db.update(t).set(data).where(eq(t.id, numId(id))).returning()) as Record<string, unknown>[];
@@ -34,6 +36,7 @@ export const DELETE = handler<Ctx>(async (_req, ctx) => {
   const { entity, id } = await ctx.params;
   const meta = getEntity(entity);
   const user = await needPerm(meta.perm);
+  await ensureTipsSchema();
   const t = TABLES[entity];
   const [row] = (await db.delete(t).where(eq(t.id, numId(id))).returning()) as Record<string, unknown>[];
   if (!row) throw new HttpError(404, "رکورد یافت نشد.");

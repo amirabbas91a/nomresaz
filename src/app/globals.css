@@ -771,3 +771,203 @@ select.input {
 @media print {
   body::before, body::after, .orb, .cursor-glow, .noise-layer, .read-bar { display: none; }
 }
+
+/* ═══════════ نکته‌های درسی (tips) — soft green / cream / white, raised 3D cards ═══════════ */
+.tips-scene {
+  --tips-green: #3d9970;
+  --tips-green-deep: #2c7a57;
+  --tips-green-soft: rgba(61, 153, 112, 0.16);
+  --tips-cream: #fdf6e7;
+  --tips-card: linear-gradient(180deg, #1a2b23 0%, #13211a 100%);
+  --tips-card-edge: rgba(0, 0, 0, 0.45);
+  --tips-border: rgba(140, 210, 170, 0.18);
+  --tips-shadow: 0 2px 0 var(--tips-card-edge), 0 14px 28px -14px rgba(0, 0, 0, 0.65), 0 30px 50px -30px rgba(0, 0, 0, 0.7);
+  --tips-shadow-hover: 0 3px 0 var(--tips-card-edge), 0 22px 38px -16px rgba(0, 0, 0, 0.7), 0 40px 64px -32px rgba(0, 0, 0, 0.75);
+  --tips-track: rgba(255, 255, 255, 0.1);
+}
+[data-theme="light"] .tips-scene {
+  --tips-card: linear-gradient(180deg, #ffffff 0%, var(--tips-cream) 100%);
+  --tips-card-edge: #d7e6d2;
+  --tips-border: #e3edda;
+  --tips-shadow: 0 2px 0 var(--tips-card-edge), 0 12px 26px -14px rgba(64, 110, 80, 0.35), 0 28px 48px -28px rgba(64, 110, 80, 0.3);
+  --tips-shadow-hover: 0 3px 0 var(--tips-card-edge), 0 20px 36px -16px rgba(64, 110, 80, 0.42), 0 42px 64px -32px rgba(64, 110, 80, 0.36);
+  --tips-track: #e7efdd;
+}
+
+.tips-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--tips-border);
+  background: var(--tips-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--tips-shadow);
+  animation: fadeUp 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+a.tips-card { display: flex; align-items: center; gap: 14px; padding: 18px; color: inherit; text-decoration: none; }
+@media (hover: hover) {
+  a.tips-card:hover { transform: translateY(-4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--tips-shadow-hover); border-color: color-mix(in srgb, var(--tips-green) 45%, var(--tips-border)); }
+  a.tips-card:hover .tips-card-arrow { transform: translateX(-3px); color: var(--tips-green); }
+}
+a.tips-card:active { transform: translateY(-1px); }
+.tips-card-arrow { flex: none; color: var(--faint); transition: transform 0.22s ease, color 0.22s ease; }
+
+/* پیشرفت مطالعه من */
+.tips-progress-hero {
+  display: flex; align-items: center; gap: 18px;
+  border-radius: 20px; padding: 20px; margin-bottom: 16px;
+  border: 1px solid var(--tips-border);
+  background: linear-gradient(135deg, var(--tips-green-soft), transparent 55%), var(--tips-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--tips-shadow);
+  animation: fadeUp 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tips-ring {
+  --pct: 0;
+  flex: none; width: 92px; height: 92px; border-radius: 50%;
+  display: grid; place-items: center; padding: 8px;
+  background: conic-gradient(var(--tips-green) calc(var(--pct) * 1%), var(--tips-track) 0);
+  box-shadow: 0 8px 20px -10px rgba(44, 122, 87, 0.65);
+}
+.tips-ring > span {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tips-cream); color: var(--tips-green-deep);
+  font-weight: 800; font-size: 19px;
+}
+[data-theme="dark"] .tips-ring > span { background: #16261e; color: #a9dfc2; }
+.tips-progress-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+.tips-progress-stats b { color: var(--tips-green-deep); font-size: 16px; }
+[data-theme="dark"] .tips-progress-stats b { color: #8fd6ae; }
+.tips-progress-track { display: block; height: 9px; border-radius: 99px; background: var(--tips-track); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12); }
+.tips-progress-track > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--tips-green-deep), var(--tips-green)); transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.tips-mini-progress { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; }
+.tips-mini-progress .tips-progress-track { flex: 1; height: 7px; }
+.tips-mini-progress > b { color: var(--tips-green-deep); }
+[data-theme="dark"] .tips-mini-progress > b { color: #8fd6ae; }
+.tips-progress-line { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.tips-progress-line .tips-progress-track { flex: 1; }
+
+/* جست‌وجو */
+.tips-search {
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 16px; padding: 8px 8px 8px 16px; margin-bottom: 22px;
+  border: 1px solid var(--tips-border); background: var(--tips-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--tips-shadow);
+  color: var(--faint);
+}
+.tips-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink); min-height: 40px; }
+.tips-search-btn {
+  flex: none; border: 0; cursor: pointer; font: inherit; font-weight: 700;
+  min-height: 40px; padding: 0 20px; border-radius: 12px; color: #fff;
+  background: linear-gradient(180deg, var(--tips-green), var(--tips-green-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px -8px rgba(44, 122, 87, 0.8);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.tips-search-btn:hover { filter: brightness(1.06); }
+.tips-search-btn:active { transform: scale(0.97); }
+.tips-back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 16px; font-size: 13.5px; font-weight: 700; color: var(--tips-green-deep); text-decoration: none; }
+[data-theme="dark"] .tips-back-link { color: #8fd6ae; }
+.tips-back-link:hover { text-decoration: underline; }
+
+/* کارت درس‌ها */
+.tips-subject-grid, .tips-chapter-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .tips-subject-grid, .tips-chapter-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .tips-subject-grid, .tips-chapter-grid { grid-template-columns: repeat(3, 1fr); } }
+.tips-subject-media {
+  flex: none; width: 64px; height: 64px; border-radius: 16px; overflow: hidden;
+  display: grid; place-items: center;
+  background: linear-gradient(160deg, var(--tips-green-soft), var(--tips-cream));
+  border: 1px solid var(--tips-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px -8px rgba(64, 110, 80, 0.55);
+}
+[data-theme="dark"] .tips-subject-media { background: linear-gradient(160deg, rgba(61, 153, 112, 0.3), rgba(253, 246, 231, 0.08)); }
+.tips-subject-media.is-large { width: 80px; height: 80px; border-radius: 20px; }
+.tips-subject-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tips-subject-emoji { font-size: 34px; line-height: 1; }
+.tips-subject-media.is-large .tips-subject-emoji { font-size: 42px; }
+.tips-subject-name { display: block; font-weight: 800; font-size: 17px; }
+.tips-subject-meta { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.tips-subject-head {
+  display: flex; align-items: center; gap: 16px;
+  border-radius: 20px; padding: 20px; margin-bottom: 20px;
+  border: 1px solid var(--tips-border);
+  background: linear-gradient(135deg, var(--tips-green-soft), transparent 55%), var(--tips-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--tips-shadow);
+  animation: fadeUp 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* کارت درس‌های کتاب */
+.tips-chapter-number {
+  flex: none; width: 56px; height: 56px; border-radius: 16px;
+  display: grid; place-items: center;
+  font-size: 22px; font-weight: 800; color: #fff;
+  background: linear-gradient(180deg, var(--tips-green), var(--tips-green-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 20px -10px rgba(44, 122, 87, 0.85);
+}
+.tips-chapter-number.is-large { width: 72px; height: 72px; font-size: 28px; border-radius: 20px; }
+.tips-chapter-card.is-complete .tips-chapter-number { background: linear-gradient(180deg, #57b585, var(--tips-green)); }
+.tips-chapter-kicker { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--tips-green-deep); }
+[data-theme="dark"] .tips-chapter-kicker { color: #8fd6ae; }
+.tips-chapter-title { display: block; margin-top: 2px; font-weight: 800; font-size: 16px; line-height: 1.6; }
+
+/* کارت نکته‌ها */
+.tips-grid { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 860px) { .tips-grid { grid-template-columns: repeat(2, 1fr); } }
+.tips-tip-card { overflow: hidden; }
+.tips-tip-card.is-studied { border-color: color-mix(in srgb, var(--tips-green) 55%, var(--tips-border)); }
+.tips-tip-head {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  padding: 18px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; color: inherit; text-align: start;
+}
+.tips-tip-icon {
+  flex: none; width: 52px; height: 52px; border-radius: 15px;
+  display: grid; place-items: center; font-size: 27px;
+  background: linear-gradient(160deg, var(--tips-green-soft), var(--tips-cream));
+  border: 1px solid var(--tips-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px -8px rgba(64, 110, 80, 0.55);
+}
+[data-theme="dark"] .tips-tip-icon { background: linear-gradient(160deg, rgba(61, 153, 112, 0.3), rgba(253, 246, 231, 0.08)); }
+.tips-tip-title { display: block; font-weight: 800; font-size: 16px; line-height: 1.7; }
+.tips-tip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 5px; font-size: 12px; color: var(--muted); }
+.tips-lesson-badge {
+  display: inline-flex; align-items: center; padding: 1px 10px; border-radius: 99px;
+  font-weight: 700; color: var(--tips-green-deep);
+  background: var(--tips-green-soft); border: 1px solid color-mix(in srgb, var(--tips-green) 35%, transparent);
+}
+[data-theme="dark"] .tips-lesson-badge { color: #a9dfc2; }
+.tips-studied-badge { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--tips-green-deep); }
+[data-theme="dark"] .tips-studied-badge { color: #8fd6ae; }
+.tips-chevron { flex: none; color: var(--faint); transition: transform 0.3s ease; }
+.tips-tip-card.is-open .tips-chevron { transform: rotate(180deg); }
+.tips-tip-body-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.tips-tip-card.is-open .tips-tip-body-wrap { grid-template-rows: 1fr; }
+.tips-tip-body-inner { overflow: hidden; min-height: 0; }
+.tips-tip-body { padding: 0 18px 18px; font-size: 15px; line-height: 2; }
+.tips-studied-btn {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 14px;
+  min-height: 42px; padding: 0 18px; border-radius: 13px; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 14px;
+  color: var(--tips-green-deep); background: var(--tips-cream);
+  border: 1px solid color-mix(in srgb, var(--tips-green) 45%, transparent);
+  box-shadow: 0 2px 0 var(--tips-card-edge), 0 8px 16px -10px rgba(64, 110, 80, 0.6);
+  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+}
+[data-theme="dark"] .tips-studied-btn { background: rgba(253, 246, 231, 0.08); color: #a9dfc2; }
+.tips-studied-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.tips-studied-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.tips-studied-btn.is-on { color: #fff; background: linear-gradient(180deg, var(--tips-green), var(--tips-green-deep)); border-color: transparent; }
+.tips-studied-btn:disabled { opacity: 0.6; cursor: wait; }
+.tips-error {
+  border-radius: 13px; padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px;
+  color: var(--danger); background: var(--danger-bg);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+}
+@media (max-width: 480px) {
+  .tips-progress-hero { padding: 16px; gap: 14px; }
+  .tips-ring { width: 76px; height: 76px; }
+  .tips-ring > span { font-size: 16px; }
+  a.tips-card { padding: 15px; gap: 12px; }
+  .tips-subject-media { width: 56px; height: 56px; }
+  .tips-tip-head { padding: 15px; gap: 12px; }
+  .tips-tip-body { padding: 0 15px 15px; }
+}

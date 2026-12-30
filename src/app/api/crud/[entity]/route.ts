@@ -4,6 +4,7 @@ import { subjects } from "@/db/schema";
 import { handler, HttpError, needPerm, readJson } from "@/lib/api";
 import { getEntity, parseEntityInput, TABLES } from "@/lib/entity-server";
 import { logAudit } from "@/lib/audit";
+import { ensureTipsSchema } from "@/lib/tips-schema";
 import { invalidatePublicHomeCache, invalidateSubjectsCache } from "@/lib/settings";
 
 type Ctx = { params: Promise<{ entity: string }> };
@@ -14,6 +15,7 @@ export const GET = handler<Ctx>(async (_req, ctx) => {
   const { entity } = await ctx.params;
   const meta = getEntity(entity);
   await needPerm(meta.perm);
+  await ensureTipsSchema();
   const t = TABLES[entity];
   const rows = await db.select().from(t).orderBy(desc(t.id)).limit(500);
   const subs = await db.select({ id: subjects.id, name: subjects.name }).from(subjects).orderBy(asc(subjects.sortOrder));
@@ -24,6 +26,7 @@ export const POST = handler<Ctx>(async (req, ctx) => {
   const { entity } = await ctx.params;
   const meta = getEntity(entity);
   const user = await needPerm(meta.perm);
+  await ensureTipsSchema();
   if (meta.canCreate === false) throw new HttpError(405, "ایجاد رکورد برای این بخش مجاز نیست.");
   const data = parseEntityInput(meta, await readJson(req), false);
   const t = TABLES[entity];

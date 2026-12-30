@@ -66,6 +66,7 @@ export const subjects = pgTable("subjects", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   teacher: text("teacher"),
+  icon: text("icon"),
   imageUrl: text("image_url"),
   description: text("description"),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -111,16 +112,48 @@ export const resources = pgTable(
   (t) => [index("resources_subject_idx").on(t.subjectId)],
 );
 
+// Book lessons ("درس‌های کتاب") inside a subject, e.g. ریاضی ← درس ۱، درس ۲ …
+export const tipChapters = pgTable(
+  "tip_chapters",
+  {
+    id: serial("id").primaryKey(),
+    subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "cascade" }),
+    number: integer("number").notNull().default(1),
+    title: text("title").notNull(),
+    icon: text("icon"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    createdAt: now(),
+  },
+  (t) => [index("tip_chapters_subject_idx").on(t.subjectId)],
+);
+
 export const tips = pgTable("tips", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   body: text("body").notNull(),
   subjectId: integer("subject_id").references(() => subjects.id, { onDelete: "set null" }),
+  chapterId: integer("chapter_id").references(() => tipChapters.id, { onDelete: "set null" }),
   chapter: text("chapter"),
   topic: text("topic"),
+  icon: text("icon"),
+  sortOrder: integer("sort_order").notNull().default(0),
   status: text("status").notNull().default("published"),
+  sourceFileId: uuid("source_file_id").references(() => files.id, { onDelete: "set null" }),
+  sourcePage: integer("source_page"),
   createdAt: now(),
 });
+
+// Per-student "مطالعه شد" marks; one row per studied tip.
+export const tipProgress = pgTable(
+  "tip_progress",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tipId: integer("tip_id").notNull().references(() => tips.id, { onDelete: "cascade" }),
+    studiedAt: timestamp("studied_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tipId] }), index("tip_progress_user_idx").on(t.userId)],
+);
 
 export const notes = pgTable("notes", {
   id: serial("id").primaryKey(),

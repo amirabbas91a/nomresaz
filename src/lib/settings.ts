@@ -3,6 +3,7 @@ import { cache } from "react";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { settings, subjects } from "@/db/schema";
+import { ensureTipsSchema } from "@/lib/tips-schema";
 
 export type HomeSection = { key: string; title: string; visible: boolean };
 
@@ -150,11 +151,14 @@ export const getActiveSubjects = cache(async (): Promise<SubjectRow[]> => {
   }
   if (subjectsPromise) return subjectsPromise;
 
-  subjectsPromise = db
-    .select()
-    .from(subjects)
-    .where(eq(subjects.active, true))
-    .orderBy(asc(subjects.sortOrder))
+  subjectsPromise = ensureTipsSchema()
+    .then(() =>
+      db
+        .select()
+        .from(subjects)
+        .where(eq(subjects.active, true))
+        .orderBy(asc(subjects.sortOrder)),
+    )
     .then((rows) => {
       subjectsCache = { rows, expires: Date.now() + TTL_MS };
       return rows;
