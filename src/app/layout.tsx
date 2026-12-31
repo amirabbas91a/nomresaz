@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   description: "پلتفرم آموزشی هوشمند پایه نهم: درس‌خانه تعاملی، آزمون آنلاین با تحلیل دقیق، برنامه‌ریز مطالعاتی، کتابخانه منابع، تکالیف، معلم هوشمند و رتبه‌بندی.",
   keywords: ["نمره‌ساز", "آموزش پایه نهم", "آزمون آنلاین", "درس‌خانه", "برنامه‌ریز مطالعاتی", "کتابخانه درسی", "نکته‌نامه"],
   alternates: { canonical: "/" },
+  icons: { icon: "/api/logo", apple: "/api/logo" },
   openGraph: {
     type: "website",
     locale: "fa_IR",
