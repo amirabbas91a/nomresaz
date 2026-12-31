@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { gate } from "@/lib/gate";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 import { PdfReader } from "@/components/PdfReader";
+import { ImageViewer } from "@/components/FileViewer";
 
 export const metadata = { title: "مطالعه کتاب" };
 
@@ -50,15 +51,20 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
         <h1 className="m-0 text-xl font-extrabold">{r.title}</h1>
         {r.description && <p className="mb-0 mt-1 text-sm text-muted">{r.description}</p>}
         {r.licenseNote && <div className="mt-2 text-xs text-faint">حقوق و منبع: {r.licenseNote}</div>}
-        {r.fileId && mime !== "application/pdf" && (
+        {r.fileId && (
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={`/api/files/${r.fileId}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm flex-1 sm:flex-none"><Eye size={15} />مشاهده فایل</a>
+            {mime === "application/pdf" || mime?.startsWith("image/") ? (
+              <a href="#file-viewer" className="btn btn-sm flex-1 sm:flex-none"><Eye size={15} />مشاهده داخل سایت</a>
+            ) : (
+              <a href={`/api/files/${r.fileId}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm flex-1 sm:flex-none"><Eye size={15} />مشاهده فایل</a>
+            )}
             {r.allowDownload && <a href={`/api/files/${r.fileId}?dl=1`} download className="btn btn-primary btn-sm flex-1 sm:flex-none"><Download size={15} />دانلود فایل</a>}
           </div>
         )}
       </div>
 
       {r.fileId && mime === "application/pdf" ? (
+        <div id="file-viewer">
         <PdfReader
           resourceId={r.id}
           fileUrl={`/api/files/${r.fileId}`}
@@ -67,10 +73,10 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
           totalPages={r.pageCount}
           allowDownload={r.allowDownload}
         />
+        </div>
       ) : r.fileId && mime?.startsWith("image/") ? (
-        <div className="glass-solid p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/files/${r.fileId}`} alt={r.title} className="mx-auto max-h-[80vh] rounded-xl object-contain" />
+        <div id="file-viewer">
+          <ImageViewer fileUrl={`/api/files/${r.fileId}`} title={r.title} />
         </div>
       ) : r.fileId && mime?.startsWith("video/") ? (
         <div className="glass-solid p-4">
