@@ -13,10 +13,9 @@ import { ImageViewer } from "@/components/FileViewer";
 export const metadata = { title: "مطالعه کتاب" };
 
 export default async function LibraryDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  await gate("library");
-  await ensureUpgradedSchema();
   const id = Number((await params).id);
+  // هر سه بررسی هم‌زمان؛ پشت سر هم بودنشان باز شدن فایل را عقب می‌انداخت.
+  const [user] = await Promise.all([requireUser(), gate("library"), ensureUpgradedSchema()]);
   if (!Number.isInteger(id)) notFound();
 
   const [[row], [prog]] = await Promise.all([
@@ -38,6 +37,13 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="grid gap-4">
+      {mime === "application/pdf" && (
+        <>
+          <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
+          <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" />
+          <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" />
+        </>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link prefetch={false} href="/library" className="btn btn-sm"><ArrowRight size={15} />بازگشت به کتابخانه</Link>
         <div className="flex flex-wrap gap-2 text-xs">

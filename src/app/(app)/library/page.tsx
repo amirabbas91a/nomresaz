@@ -70,8 +70,17 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     return `/library${s ? `?${s}` : ""}`;
   };
 
+  const hasPdf = rows.some((x) => x.mime === "application/pdf");
   return (
     <div className="grid gap-6">
+      {hasPdf && (
+        <>
+          {/* نمایشگر PDF از همین حالا در پس‌زمینه دانلود شود تا با زدن «مشاهده» منتظرش نمانی */}
+          <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
+          <link rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" />
+          <link rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" />
+        </>
+      )}
       <PageHeader
         title="کتابخانه منابع"
         subtitle="جزوه، PDF، نمونه سؤال، پاسخ‌نامه و ویدئوهای آموزشی به تفکیک درس"
@@ -153,7 +162,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 <div className={`flex flex-wrap items-center gap-2 ${view === "list" ? "w-full sm:ms-auto sm:w-auto" : ""}`}>
                   <span className="w-full text-xs text-faint sm:w-auto">{formatJalali(r.createdAt)}{size ? ` — ${fileSizeLabel(size)}` : ""}</span>
                   <span className="hidden flex-1 sm:block" />
-                  {r.fileId && <Link prefetch={false} className="btn btn-sm flex-1 sm:flex-none" href={`/library/${r.id}`}><Eye size={15} />مشاهده</Link>}
+                  {r.fileId && <Link className="btn btn-sm flex-1 sm:flex-none" href={`/library/${r.id}`}><Eye size={15} />مشاهده</Link>}
                   {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={`/api/files/${r.fileId}?dl=1`} download><Download size={15} />دانلود</a>}
                   {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
                 </div>

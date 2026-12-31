@@ -41,7 +41,9 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
   const [full, setFull] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadPct, setLoadPct] = useState(0);
   const [aspect, setAspect] = useState(1.414);
+  const [docReady, setDocReady] = useState(0);
   const [strokesByPage, setStrokesByPage] = useState<Record<number, Stroke[]>>({});
   const a = useAnnotate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -57,10 +59,25 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
     (async () => {
       try {
         const pdfjs = await loadPdfJs();
-        const doc = await pdfjs.getDocument({ url: fileUrl }).promise;
+        // rangeChunkSize بزرگ: پیش‌فرض pdf.js فقط ۶۴KB است و هر درخواست یک
+        // تکه ۱MB از دیتابیس می‌خواند؛ با ۱MB تعداد درخواست‌ها ~۱۶ برابر کمتر می‌شود.
+        // disableAutoFetch: فقط تکه‌های لازم برای صفحه فعلی بیاید تا صفحه اول سریع باز شود.
+        const task = pdfjs.getDocument({
+          url: fileUrl,
+          rangeChunkSize: 1024 * 1024,
+          disableAutoFetch: true,
+          disableStream: false,
+        });
+        task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
+          if (!cancelled && total > 0) setLoadPct(Math.min(100, Math.round((loaded / total) * 100)));
+        };
+        const doc = await task.promise;
         if (cancelled) return;
         docRef.current = doc;
         setPages(doc.numPages);
+        // اگر تعداد صفحه‌ها از قبل معلوم بود setPages تغییری نمی‌کند و افکت رندر
+        // دوباره اجرا نمی‌شد؛ این شمارنده تضمین می‌کند صفحه اول همان لحظه رندر شود.
+        setDocReady((v) => v + 1);
       } catch {
         if (!cancelled) { setError(true); setLoading(false); }
       }
@@ -77,7 +94,10 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
         setLoading(true);
         const p = await doc.getPage(Math.min(page, doc.numPages));
         const base = p.getViewport({ scale: 1 });
-        const targetW = Math.min(1600, 900 * (a.zoom / 100)) * Math.min(2, window.devicePixelRatio || 1);
+        // رندر به اندازه واقعی نمایش (روی گوشی ~۴۰۰px) نه همیشه ۹۰۰px با DPR دوبرابر؛
+        // بوم خیلی کوچک‌تر و صفحه اول خیلی سریع‌تر آماده می‌شود.
+        const displayW = Math.min(900, Math.max(320, window.innerWidth - 48)) * (a.zoom / 100);
+        const targetW = Math.min(2000, displayW * Math.min(2, window.devicePixelRatio || 1));
         const viewport = p.getViewport({ scale: targetW / base.width });
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
@@ -87,13 +107,19 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
         renderTask.current?.cancel?.();
         renderTask.current = p.render({ canvasContext: canvas.getContext("2d"), viewport });
         await renderTask.current.promise;
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          // صفحه بعدی را در پس‌زمینه گرم کن تا ورق زدن فوری باشد.
+          if (page < doc.numPages) {
+            setTimeout(() => { doc.getPage(page + 1).catch(() => {}); }, 600);
+          }
+        }
       } catch (e: any) {
         if (!cancelled && e?.name !== "RenderingCancelledException") { setError(true); setLoading(false); }
       }
     })();
     return () => { cancelled = true; };
-  }, [page, a.zoom, pages]);
+  }, [page, a.zoom, pages, docReady]);
 
   useEffect(() => {
     if (!full) return;
@@ -162,7 +188,7 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
             <canvas ref={canvasRef} title={title} className="block w-full rounded-lg bg-white" />
             <AnnotationCanvas strokes={strokes} setStrokes={setStrokes} tool={a.tool} color={a.color} width={a.width} aspect={aspect} />
             {loading && (
-              <div className="absolute inset-0 grid place-items-center rounded-lg bg-black/10 text-sm font-bold">در حال آماده‌سازی صفحه…</div>
+              <div className="absolute inset-0 grid place-items-center rounded-lg bg-black/10 text-sm font-bold">در حال آماده‌سازی صفحه…{loadPct > 0 && loadPct < 100 ? ` ${fa(loadPct)}٪` : ""}</div>
             )}
           </div>
         </div>
