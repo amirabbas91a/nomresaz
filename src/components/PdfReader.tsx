@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Eye, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import { fa } from "@/lib/jalali";
 
 type Props = {
@@ -17,6 +17,15 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
   const [zoom, setZoom] = useState(100);
   const [full, setFull] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (!full) return;
@@ -89,14 +98,26 @@ export function PdfReader({ resourceId, fileUrl, title, initialPage, totalPages,
         </button>
       </div>
 
-      <div className={`glass-solid overflow-hidden ${full ? "flex-1" : "h-[65dvh] min-h-[380px] sm:h-[75vh]"}`}>
-        <iframe
-          key={src}
-          src={src}
-          title={title}
-          className="h-full w-full border-0"
-        />
-      </div>
+      {isMobile && !full ? (
+        <div className="glass-solid grid gap-3 p-5 text-center">
+          <p className="m-0 text-sm text-muted">روی گوشی این فایل با برنامهٔ خود گوشی باز می‌شود تا راحت ببینی و دانلودش کنی.</p>
+          <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full"><Eye size={16} />مشاهده فایل</a>
+          {allowDownload && (
+            <a href={`${fileUrl}?dl=1`} download className="btn w-full"><Download size={16} />دانلود فایل</a>
+          )}
+        </div>
+      ) : isMobile === null && !full ? (
+        <div className="glass-solid grid h-[40dvh] place-items-center p-5 text-sm text-muted">در حال آماده‌سازی فایل…</div>
+      ) : (
+        <div className={`glass-solid overflow-hidden ${full ? "flex-1" : "h-[65dvh] min-h-[380px] sm:h-[75vh]"}`}>
+          <iframe
+            key={src}
+            src={src}
+            title={title}
+            className="h-full w-full border-0"
+          />
+        </div>
+      )}
     </div>
   );
 }

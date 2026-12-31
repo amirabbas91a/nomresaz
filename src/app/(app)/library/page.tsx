@@ -133,15 +133,14 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         />
       ) : (
         <div className={view === "grid" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-3"}>
-          {rows.map(({ r, sub, mime, size, bm }) => {
+          {rows.map(({ r, sub, size, bm }) => {
             const Icon = KIND_ICON[r.kind] ?? FileText;
-            const canPreview = mime && (mime.startsWith("image/") || mime === "application/pdf" || mime.startsWith("video/"));
             return (
               <article key={r.id} className={`glass card-hover flex gap-4 p-5 ${view === "grid" ? "flex-col" : "flex-wrap items-center"}`}>
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[var(--brand-soft)] text-brand2"><Icon size={21} /></span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base">{r.title}</h3>
+                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base"><Link prefetch={false} href={`/library/${r.id}`}>{r.title}</Link></h3>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       <span className="badge badge-info">{KINDS[r.kind] ?? r.kind}</span>
                       {sub && <span className="badge">{sub}</span>}
@@ -151,12 +150,12 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                   <BookmarkButton resourceId={r.id} initial={!!bm} />
                 </div>
                 {view === "grid" && r.description && <p className="m-0 line-clamp-2 flex-1 text-sm text-muted">{r.description}</p>}
-                <div className={`flex items-center gap-2 ${view === "list" ? "ms-auto" : ""}`}>
-                  <span className="text-xs text-faint">{formatJalali(r.createdAt)}{size ? ` — ${fileSizeLabel(size)}` : ""}</span>
-                  <span className="flex-1" />
-                  {r.fileId && canPreview && <Link prefetch={false} className="btn btn-sm" href={`/library/${r.id}`}><Eye size={15} />مشاهده</Link>}
-                  {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm" href={`/api/files/${r.fileId}?dl=1`}><Download size={15} />دانلود</a>}
-                  {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
+                <div className={`flex flex-wrap items-center gap-2 ${view === "list" ? "w-full sm:ms-auto sm:w-auto" : ""}`}>
+                  <span className="w-full text-xs text-faint sm:w-auto">{formatJalali(r.createdAt)}{size ? ` — ${fileSizeLabel(size)}` : ""}</span>
+                  <span className="hidden flex-1 sm:block" />
+                  {r.fileId && <Link prefetch={false} className="btn btn-sm flex-1 sm:flex-none" href={`/library/${r.id}`}><Eye size={15} />مشاهده</Link>}
+                  {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={`/api/files/${r.fileId}?dl=1`} download><Download size={15} />دانلود</a>}
+                  {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
                 </div>
               </article>
             );

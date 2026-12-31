@@ -53,9 +53,11 @@ export const GET = handler<Ctx>(async (req, ctx) => {
   }
   const inline = !download && (f.mime.startsWith("image/") || f.mime === "application/pdf" || f.mime.startsWith("audio/") || f.mime.startsWith("video/"));
 
+  const ext = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : "";
+  const asciiName = `file${/^\.[A-Za-z0-9]{1,10}$/.test(ext) ? ext : ""}`;
   const baseHeaders: Record<string, string> = {
     "Content-Type": f.mime,
-    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(f.name)}`,
     "X-Content-Type-Options": "nosniff",
     "Accept-Ranges": "bytes",
     "Cache-Control": f.isPublic ? "public, max-age=31536000, immutable" : "private, max-age=3600",
@@ -130,7 +132,8 @@ export const GET = handler<Ctx>(async (req, ctx) => {
   if (f.telegramFileId) {
     try {
       const tgRes = await getTelegramFileStream(f.telegramFileId);
-      return new Response(tgRes.body, { headers: { ...baseHeaders, "Content-Length": String(f.size) } });
+      const upstreamLen = tgRes.headers.get("content-length");
+      return new Response(tgRes.body, { headers: upstreamLen ? { ...baseHeaders, "Content-Length": upstreamLen } : baseHeaders });
     } catch (err) {
       console.error("Failed to stream from Telegram:", err);
     }
@@ -160,5 +163,5 @@ export const GET = handler<Ctx>(async (req, ctx) => {
     }
   }
 
-  return new Response(new Uint8Array(data), { headers: { ...baseHeaders, "Content-Length": String(f.size) } });
+  return new Response(new Uint8Array(data), { headers: { ...baseHeaders, "Content-Length": String(data.length) } });
 });

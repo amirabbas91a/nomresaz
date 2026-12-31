@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download, Eye } from "lucide-react";
 import { db } from "@/db";
 import { files, libraryProgress, resources, subjects } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -50,6 +50,12 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
         <h1 className="m-0 text-xl font-extrabold">{r.title}</h1>
         {r.description && <p className="mb-0 mt-1 text-sm text-muted">{r.description}</p>}
         {r.licenseNote && <div className="mt-2 text-xs text-faint">حقوق و منبع: {r.licenseNote}</div>}
+        {r.fileId && mime !== "application/pdf" && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={`/api/files/${r.fileId}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm flex-1 sm:flex-none"><Eye size={15} />مشاهده فایل</a>
+            {r.allowDownload && <a href={`/api/files/${r.fileId}?dl=1`} download className="btn btn-primary btn-sm flex-1 sm:flex-none"><Download size={15} />دانلود فایل</a>}
+          </div>
+        )}
       </div>
 
       {r.fileId && mime === "application/pdf" ? (
@@ -73,6 +79,10 @@ export default async function LibraryDetailPage({ params }: { params: Promise<{ 
       ) : r.externalUrl ? (
         <div className="glass-solid p-6 text-center">
           <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">باز کردن منبع</a>
+        </div>
+      ) : r.fileId ? (
+        <div className="glass-solid p-6 text-center">
+          <p className="m-0 text-sm text-muted">این فایل داخل سایت نمایش داده نمی‌شود؛ با دکمه‌های «مشاهده فایل» یا «دانلود فایل» در بالای صفحه بازش کن.</p>
         </div>
       ) : null}
     </div>
