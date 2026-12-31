@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
-import { Bookmark, Download, Eye, FileText, Film, Image as ImageIcon, LayoutGrid, List, Presentation, Search } from "lucide-react";
+import { Bookmark, Download, FileText, Film, Image as ImageIcon, LayoutGrid, List, Presentation, Search } from "lucide-react";
 import { db } from "@/db";
 import { files, libraryProgress, resourceBookmarks, resources, subjects } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { gate } from "@/lib/gate";
-import { fa, formatJalali } from "@/lib/jalali";
+import { formatJalali } from "@/lib/jalali";
 import { ensureUpgradedSchema } from "@/lib/migrate";
 import { getActiveSubjects } from "@/lib/settings";
 import { fileSizeLabel } from "@/lib/utils";
@@ -51,7 +51,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
       .orderBy(sp.sort === "popular" ? desc(resources.downloads) : desc(resources.createdAt))
       .limit(120),
     db
-      .select({ id: resources.id, title: resources.title, lastPage: libraryProgress.lastPage, sub: subjects.name })
+      .select({ id: resources.id, title: resources.title, fileId: resources.fileId, allowDownload: resources.allowDownload, externalUrl: resources.externalUrl, sub: subjects.name })
       .from(libraryProgress)
       .innerJoin(resources, eq(resources.id, libraryProgress.resourceId))
       .leftJoin(subjects, eq(subjects.id, resources.subjectId))
@@ -70,17 +70,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     return `/library${s ? `?${s}` : ""}`;
   };
 
-  const hasPdf = rows.some((x) => x.mime === "application/pdf");
   return (
     <div className="grid gap-6">
-      {hasPdf && (
-        <>
-          {/* نمایشگر PDF از همین حالا در پس‌زمینه دانلود شود تا با زدن «مشاهده» منتظرش نمانی */}
-          <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
-          <link rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" />
-          <link rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" />
-        </>
-      )}
       <PageHeader
         title="کتابخانه منابع"
         subtitle="جزوه، PDF، نمونه سؤال، پاسخ‌نامه و ویدئوهای آموزشی به تفکیک درس"
@@ -96,12 +87,21 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         <section>
           <SectionTitle>منابع اخیر تو</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {recent.map((r) => (
-              <Link key={r.id} href={`/library/${r.id}`} className="glass card-hover block p-4">
-                <div className="truncate text-sm font-extrabold">{r.title}</div>
-                <div className="mt-1 text-xs text-muted">{r.sub ?? "عمومی"} — صفحه {fa(r.lastPage)}</div>
-              </Link>
-            ))}
+            {recent.map((r) => {
+              const inner = (
+                <>
+                  <div className="truncate text-sm font-extrabold">{r.title}</div>
+                  <div className="mt-1 text-xs text-muted">{r.sub ?? "عمومی"}</div>
+                </>
+              );
+              return r.fileId && r.allowDownload ? (
+                <a key={r.id} href={`/api/files/${r.fileId}?dl=1`} download className="glass card-hover block p-4">{inner}</a>
+              ) : !r.fileId && r.externalUrl ? (
+                <a key={r.id} href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="glass card-hover block p-4">{inner}</a>
+              ) : (
+                <div key={r.id} className="glass block p-4">{inner}</div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -149,7 +149,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[var(--brand-soft)] text-brand2"><Icon size={21} /></span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base"><Link prefetch={false} href={`/library/${r.id}`}>{r.title}</Link></h3>
+                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base">{r.fileId && r.allowDownload ? <a href={`/api/files/${r.fileId}?dl=1`} download>{r.title}</a> : !r.fileId && r.externalUrl ? <a href={r.externalUrl} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</h3>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       <span className="badge badge-info">{KINDS[r.kind] ?? r.kind}</span>
                       {sub && <span className="badge">{sub}</span>}
@@ -162,7 +162,6 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 <div className={`flex flex-wrap items-center gap-2 ${view === "list" ? "w-full sm:ms-auto sm:w-auto" : ""}`}>
                   <span className="w-full text-xs text-faint sm:w-auto">{formatJalali(r.createdAt)}{size ? ` — ${fileSizeLabel(size)}` : ""}</span>
                   <span className="hidden flex-1 sm:block" />
-                  {r.fileId && <Link className="btn btn-sm flex-1 sm:flex-none" href={`/library/${r.id}`}><Eye size={15} />مشاهده</Link>}
                   {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={`/api/files/${r.fileId}?dl=1`} download><Download size={15} />دانلود</a>}
                   {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
                 </div>
