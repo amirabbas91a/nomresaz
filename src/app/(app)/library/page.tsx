@@ -42,7 +42,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   const [subs, rawRows, recent] = await Promise.all([
     getActiveSubjects(),
     db
-      .select({ r: resources, sub: subjects.name, mime: files.mime, size: files.size, bm: resourceBookmarks.resourceId })
+      .select({ r: resources, sub: subjects.name, mime: files.mime, size: files.size, fileName: files.name, bm: resourceBookmarks.resourceId })
       .from(resources)
       .leftJoin(subjects, eq(subjects.id, resources.subjectId))
       .leftJoin(files, eq(files.id, resources.fileId))
@@ -142,14 +142,14 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         />
       ) : (
         <div className={view === "grid" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-3"}>
-          {rows.map(({ r, sub, size, bm }) => {
+          {rows.map(({ r, sub, size, fileName, bm }) => {
             const Icon = KIND_ICON[r.kind] ?? FileText;
             return (
               <article key={r.id} className={`glass card-hover flex gap-4 p-5 ${view === "grid" ? "flex-col" : "flex-wrap items-center"}`}>
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[var(--brand-soft)] text-brand2"><Icon size={21} /></span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base">{r.fileId && r.allowDownload ? <a href={`/api/files/${r.fileId}?dl=1`} download>{r.title}</a> : !r.fileId && r.externalUrl ? <a href={r.externalUrl} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</h3>
+                    <h3 className="m-0 text-sm font-extrabold leading-7 sm:text-base">{r.fileId && r.allowDownload ? <a href={`/api/files/${r.fileId}?dl=1`} download={fileName ?? true}>{r.title}</a> : !r.fileId && r.externalUrl ? <a href={r.externalUrl} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</h3>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       <span className="badge badge-info">{KINDS[r.kind] ?? r.kind}</span>
                       {sub && <span className="badge">{sub}</span>}
@@ -162,8 +162,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                 <div className={`flex flex-wrap items-center gap-2 ${view === "list" ? "w-full sm:ms-auto sm:w-auto" : ""}`}>
                   <span className="w-full text-xs text-faint sm:w-auto">{formatJalali(r.createdAt)}{size ? ` — ${fileSizeLabel(size)}` : ""}</span>
                   <span className="hidden flex-1 sm:block" />
-                  {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={`/api/files/${r.fileId}?dl=1`} download><Download size={15} />دانلود</a>}
-                  {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm flex-1 sm:flex-none" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
+                  {r.fileId && r.allowDownload && <a className="btn btn-primary btn-sm w-28 shrink-0 !text-white sm:w-auto" href={`/api/files/${r.fileId}?dl=1`} download={fileName ?? true}><Download size={15} />دانلود</a>}
+                  {!r.fileId && r.externalUrl && <a className="btn btn-primary btn-sm shrink-0" href={r.externalUrl} target="_blank" rel="noopener noreferrer">باز کردن</a>}
                 </div>
               </article>
             );
